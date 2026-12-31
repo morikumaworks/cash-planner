@@ -1,0 +1,6 @@
+{% from "page_title.html" import page_title %}
+<title>{{ page_title(tab, month, tab_title) }}</title>
+{% if tab == "/daily" %}{% include "month_header.html" %}{% endif %}
+{% include "save_notice.html" %}
+{% if not sheet and not items_sheet %}{% include "undo_menu.html" %}{% endif %}
+{% include "tab_content.html" %}

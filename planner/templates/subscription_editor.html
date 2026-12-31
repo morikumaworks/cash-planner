@@ -1,0 +1,52 @@
+<section aria-labelledby="{{ 'modal-title' if modal else 'subscription-editor-title' }}">
+<h2 id="{{ 'modal-title' if modal else 'subscription-editor-title' }}" tabindex="-1">{{ title }}{% if sub %} · {{ sub.name }}{% endif %}</h2>
+{% if message %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+{% if summary %}
+<h3>変更の確認</h3>
+<dl>{% for label, value in summary %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+{% endif %}
+<form method="post" action="{{ action }}"{% if modal %} hx-post="{{ action }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit{% endif %}>
+{% if summary %}
+{% for field, value in form.items() %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
+<input type="hidden" name="confirmed" value="{{ token }}">
+<button name="step" value="save">確認して保存</button>
+<button name="step" value="back">入力に戻る</button>
+{% else %}
+<input type="hidden" name="snapshot" value="{{ form.get('snapshot', '') }}">
+<input type="hidden" name="key" value="{{ form.get('key', '') }}">
+{% if subscription_mode == "billing" %}
+  {% if fixed_renewal %}
+  <p>更新日 {{ fixed_renewal }}</p>
+  <input type="hidden" name="renewal_on" value="{{ form.get('renewal_on', '') }}">
+  {% else %}
+  <label>更新日 <input name="renewal_on" type="date" value="{{ form.get('renewal_on', '') }}" required></label>
+  {% endif %}
+  <label>引落行 <select name="flow_id">
+    <option value="">未対応（対応の解除）</option>
+    {% for id, on, label, amount, state in options %}
+    <option value="{{ id }}"{% if form.get('flow_id') == id|string %} selected{% endif %}>{{ on }} · {{ label }} · {{ amount|yen }} · {{ {'pending': '予測', 'confirmed': '実績', 'none': 'なし'}[state] }} · #{{ id }}</option>
+    {% endfor %}
+  </select></label>
+{% else %}
+  {% if subscription_mode != "end" %}
+    {% for field in ("name", "purpose", "amount_yen", "renewal_anchor", "usage_frequency", "active_from") %}
+    <label>{{ labels[field] }} <input name="{{ field }}" value="{{ form.get(field, '') }}"{% if field in ("renewal_anchor", "active_from") %} type="date"{% elif field == "amount_yen" %} inputmode="numeric"{% else %} maxlength="200"{% endif %}{% if field not in ("purpose", "usage_frequency") %} required{% endif %}></label>
+    {% endfor %}
+    <label>更新頻度 <select name="cadence">
+      {% for value, label in cadences.items() %}<option value="{{ value }}"{% if form.get('cadence') == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>カード <select name="card_item_id" required>
+      <option value="">カードの引落項目を選択</option>
+      {% for id, label in cards.items() %}<option value="{{ id }}"{% if form.get('card_item_id') == id|string %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    {% if not cards %}<p>設定で支出項目にカードの引落の印を付けてください。</p>{% endif %}
+  {% endif %}
+  <label>終了日{% if subscription_mode != "end" %}（任意）{% endif %}
+    <input name="active_to" type="date" value="{{ form.get('active_to', '') }}"{% if subscription_mode == "end" %} required{% endif %}>
+  </label>
+{% endif %}
+<button name="step" value="preview">確認へ</button>
+{% endif %}
+</form>
+{% if not modal %}<p><a href="{{ selection }}">サブスク一覧へ戻る</a></p>{% endif %}
+</section>

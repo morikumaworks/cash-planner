@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "page_title.html" import page_title %}
+{% block title %}{{ page_title(tab, month, tab_title) }}{% endblock %}
+{% block scripts %}
+  <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0,"refreshOnHistoryMiss":true,"timeout":10000}'>
+  <script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
+  <script src="/static/planner.js" defer></script>
+  {% if tab == "/table" %}
+  <link rel="stylesheet" href="/static/table.css">
+  <script src="/static/table.js" defer></script>
+  {% endif %}
+  {% if tab == "/items" %}
+  <link rel="stylesheet" href="/static/items.css">
+  <script src="/static/items.js" defer></script>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% include "stop.html" %}
+{% include "planner.html" %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% macro download_fields() %}
+  <input type="hidden" name="snapshot" value="{{ download_form.snapshot }}">
+  <input type="hidden" name="key" value="{{ download_form.key }}">
+  <input type="hidden" name="token" value="{{ download_token }}">
+{% endmacro %}
+<section aria-labelledby="export-heading">
+  <h2 id="export-heading">全データのCSV書き出し</h2>
+  {% if export_counts %}
+  <form method="post" action="/edit/download/csv" hx-boost="false">
+    <p>書き出す件数を確認してください。</p>
+    <dl>
+    {% for name, count in export_counts.items() %}
+      <dt>{{ name }}</dt><dd>{{ count|number }}件</dd>
+    {% endfor %}
+    </dl>
+    {{ download_fields() }}
+    <button type="submit">確認してCSVのZIPを保存</button>
+  </form>
+  {% else %}
+  <p>書き出す件数を確認できませんでした。設定タブを開き直してください。</p>
+  {% endif %}
+</section>
+<section aria-labelledby="backup-heading">
+  <h2 id="backup-heading">バックアップ</h2>
+  <form method="post" action="/edit/backup{{ suffix }}">
+    <input type="hidden" name="key" value="{{ backup_key() }}">
+    <button type="submit">今すぐバックアップ</button>
+  </form>
+  <form method="post" action="/edit/download/backup" hx-boost="false">
+    {{ download_fields() }}
+    <button type="submit">控えを保存</button>
+  </form>
+  {% for notice in backup_notice %}<p role="status">{{ notice }}</p>{% endfor %}
+  {% if generation_error %}
+  <p>{{ generation_error }}</p>
+  {% elif generations %}
+  <div class="table-scroll" role="region" aria-labelledby="backup-heading" tabindex="0">
+  <table>
+    <thead><tr><th scope="col">日時（JST）</th><th scope="col">種類</th><th scope="col">検査結果</th><th scope="col">大きさ</th><th scope="col">件数</th><th scope="col">その日の生活資金合計</th><th scope="col">操作</th></tr></thead>
+    <tbody>
+      {% for generation in generations %}
+      <tr>
+        <td><time datetime="{{ generation.timestamp.isoformat() }}">{{ generation.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</time></td>
+        <td>{{ backup_kinds[generation.kind] }}</td>
+        <td>{{ "読取り保留" if generation.deferred else "正常" if generation.counts is not none else "異常" }}</td>
+        <td>{% if generation.size is not none %}{{ generation.size|number }} バイト{% else %}—{% endif %}</td>
+        <td>{% if generation.counts is not none %}取引 {{ generation.counts.flows|number }}件{% else %}—{% endif %}</td>
+        <td class="amount">{{ balance_text(generation.living_funds) if generation.living_funds else "—" }}</td>
+        <td>{% if generation.counts is not none %}<form method="post" action="/edit/restore/{{ generation.id }}"><input type="hidden" name="snapshot" value="{{ snapshot }}"><input type="hidden" name="key" value="{{ restore_key }}"><button type="submit">この控えに戻す</button></form>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>バックアップはありません。</p>
+  {% endif %}
+  <p>「この控えに戻す」を押すと、今のデータとの違いを確認してから戻せます。戻せるのは控えだけで、CSVからは戻せません。</p>
+</section>

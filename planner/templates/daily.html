@@ -1,0 +1,61 @@
+{% from "balance_cell.html" import value %}
+{% from "controls.html" import day_buttons, hidden_accounts, status %}
+{% from "entries.html" import entry_cell, cell_action, badge, edit_link %}
+<section id="daily" aria-labelledby="daily-heading">
+<h2 id="daily-heading">日ごとの一覧</h2>
+{{ day_buttons(day_choices, selection_fields) }}
+{{ status("daily") }}
+<nav aria-label="行の操作">
+  {{ edit_link("new", suffix, "追加", "action-new") }}
+  {{ edit_link("bulk", suffix, "まとめて確定", "action-bulk") }}
+  {{ edit_link("balance", suffix, "残高合わせ", "action-balance") }}
+</nav>
+<p class="table-unit">単位：円</p>
+{{ hidden_accounts(daily_hidden) }}
+<div class="table-scroll daily" role="region" aria-labelledby="daily-heading" tabindex="0">
+<table id="daily-table">
+  <thead>
+    <tr>
+      <th scope="col">日付</th>
+      <th scope="col">収入</th><th scope="col">支出</th><th scope="col">資金移動</th>
+      {% for account in daily_accounts %}
+      <th scope="col">{{ account_names[account.id] }}<br>日末残高
+      </th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    {% if row.start %}
+    <tr class="gap{% if row.boundary %} boundary{% endif %}">
+      <td colspan="{{ 4 + daily_accounts|length }}">{{ row.start.month }}/{{ row.start.day }}{% if row.end != row.start %}〜{{ row.end.day }}{% endif %} 動きなし</td>
+    </tr>
+    {% else %}
+    <tr id="day-{{ row.day }}" class="{% if row.weekend %}weekend {% endif %}{% if row.boundary %}boundary{% endif %}">
+      <th scope="row"><time datetime="{{ row.day }}">{{ row.day.day }}日（{{ row.weekday }}）</time>
+        {% if row.today %}<strong>今日</strong>{% endif %}</th>
+      {% for kind, name in [('income', '収入'), ('expense', '支出'), ('transfer', '資金移動')] %}
+      <td class="cell-with-action">{{ entry_cell(row.entries[kind], row[kind] if kind != "transfer" else none, suffix, row.day, kind, name) }}</td>
+      {% endfor %}
+      {% for balance, below, adjustment, difference, changed in row.balances %}
+      {% set account = daily_accounts[loop.index0] %}
+      <td class="amount balance{% if below %} below{% endif %}{% if balance != '期間外' %} cell-with-action{% endif %}">
+        {% if balance == "期間外" %}<span class="{{ 'changed' if changed else 'unchanged' }}">{{ value(balance) }}</span>
+        {% else %}
+          {% set target = "cell:balance:" ~ row.day ~ ":" ~ account.id %}
+          {% set label = row.day ~ " " ~ account_names[account.id] ~ " 日末残高 " ~ balance ~ (" 下限割れ" if below else "") ~ (" 残高合わせ " ~ (adjustment.delta_yen|signed_number) ~ "円" if adjustment else "") %}
+          {% call cell_action(target, suffix, "cell-" ~ row.day ~ "-balance-" ~ account.id, label) %}
+            <span class="{{ 'changed' if changed else 'unchanged' }}">{{ value(balance) }}</span>{% if below %}<strong>下限割れ</strong>{% endif %}
+            {% if adjustment %}<span>{{ badge("残高合わせ") }} {{ adjustment.delta_yen|signed_number }}</span>{% endif %}
+          {% endcall %}
+        {% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endif %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+</section>

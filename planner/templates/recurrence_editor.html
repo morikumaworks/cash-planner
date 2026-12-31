@@ -1,0 +1,145 @@
+{% from "entries.html" import edit_link %}
+<h2{% if modal %} id="modal-title" tabindex="-1"{% endif %}>{{ title }}</h2>
+{% if not modal %}<p><a class="action" href="{{ selection }}">{{ "定期一覧" if tab == "/recurrences" else "一覧へ戻る" }}</a></p>{% endif %}
+{% if old %}
+{% if old.months %}<p>{{ old.months|months_text }}　月ごとの金額は「収入・支出」で変更してください。</p>{% endif %}
+<p>定期 #{{ schedule_id }} · {{ data.item_names[old.item_id] }}（{{ data.account_names[old.account_id] }}） · {{ cadences[old.cadence] }}</p>
+<p>{{ edit_link("recurrences/" ~ schedule_id, recurrence_suffix, "定期の改訂") }} · {{ edit_link("recurrences/" ~ schedule_id ~ ":end", recurrence_suffix, "定期を終了") }} · {{ edit_link("recurrences/" ~ schedule_id ~ ":past", recurrence_suffix, "過去の未生成回を確認・登録") }}</p>
+{% endif %}
+{% if message %}<p role="alert">{{ message }}</p>{% endif %}
+<form method="post" {% if modal %}hx-post="{{ action }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit{% endif %} action="{{ action }}" novalidate>
+{% if preview %}
+  <h2>変更内容の確認</h2>
+  {% if operation == "end" %}
+    <p>終了日 {{ old.end_on or "設定なし" }} → {{ form.end_on }}</p>
+  {% elif operation in ("new", "revise") %}
+    <p>{{ data.item_names[form.item_id|int] }}（{{ data.account_names[form.account_id|int] }}）
+      · {{ cadences[form.cadence|default(old.cadence)] }} · {% if not old or not old.months.startswith("=") %}{{ form.amount_yen }}円{% endif %}</p>
+    <p>{{ form.start_on }} ～ {{ form.end_on or "終了日なし" }} · 基準日 {{ form.anchor_on }}
+      · {{ day_rules[form.day_rule] }} · {{ weekends[form.weekend] }}</p>
+  {% endif %}
+  <ul>
+  {% for action_name in actions %}
+    {% set reasons = counts[action_name] %}
+    <li>{{ action_name }} {{ reasons.values()|sum }}件
+      {% if reasons %}<ul>{% for reason, count in reasons.items() %}<li>{{ reason }} {{ count }}件</li>{% endfor %}</ul>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% if preview.inactive and operation != "past" %}
+    <p>口座・項目の有効期間外のため生成しない回 {{ preview.inactive }}件。</p>
+  {% endif %}
+  {% if operation != "past" %}
+    <p>過去の未生成回 {{ preview.past }}件。追加する場合は定期の「過去の未生成回を確認・登録」を開いてください。</p>
+  {% endif %}
+  {% if preview.duplicates %}
+    <h3>条件と期間が重なる既存の定期</h3>
+    <ul>{% for id in preview.duplicates %}
+      {% set rule = data.recurrences[id][0] %}
+      <li>{{ edit_link("recurrences/" ~ id, recurrence_suffix, "定期 #" ~ id) }} · {{ rule.start_on }} ～ {{ rule.end_on or "終了日なし" }}</li>
+    {% endfor %}</ul>
+  {% endif %}
+  {% if preview.overlaps %}
+    <h3>頻度の異なる定期の重なり</h3>
+    <p>同じ口座・項目で、発生キーに対応する月または計上月が重なっています。</p>
+    <ul>{% for id, key, on, other_id, row_id, other_key, other_on in preview.overlaps %}
+      <li>{% if id %}定期 #{{ id }}{% else %}新規定期{% endif %} {{ key }}（{{ on }}）と
+        {{ edit_link("recurrences/" ~ other_id, recurrence_suffix, "定期 #" ~ other_id) }} {{ other_key }}（{{ other_on }}）
+        {% if row_id is not none %}{{ edit_link(row_id, suffix, "行 #" ~ row_id) }}{% endif %}</li>
+    {% endfor %}</ul>
+  {% endif %}
+  {% if preview.effects %}
+  <details{% if operation in ("end", "past") %} open{% endif %}><summary>各回の変更内容</summary>
+    <ul>{% for entry in preview.effects %}
+      <li>{% if entry.schedule_id %}定期 #{{ entry.schedule_id }} · {% endif %}{{ entry.key }}
+        {% if entry.row_id is not none %}· {{ edit_link(entry.row_id, suffix, "行 #" ~ entry.row_id) }}{% endif %}
+        · {{ entry.action }}（{{ entry.reason }}）
+        {% if entry.before_on %}· {{ entry.before_on }} {{ entry.before_yen|yen }}{% endif %}
+        {% if entry.after_on and (entry.after_on != entry.before_on or entry.after_yen != entry.before_yen) %}
+          → {{ entry.after_on }} {{ entry.after_yen|yen }}
+        {% endif %}
+      </li>
+    {% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if affected %}
+  <h3>保存後に再照合が必要</h3>
+  <ul>{% for entry in affected %}
+    <li>{{ data.account_names[entry.account_id] }} · {{ entry.on_date }} · 以前の差 {{ entry.previous|signed_number }}円 · 今の差 {{ entry.current|signed_number }}円</li>
+  {% endfor %}</ul>
+  {% endif %}
+  {% for name, value in form.items() %}
+    {% if name == "selected" %}
+      {% for id in value %}<input type="hidden" name="selected" value="{{ id }}">{% endfor %}
+    {% else %}
+      <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endif %}
+  {% endfor %}
+  {% if requires_separate %}
+  <label><input type="checkbox" name="separate" value="1">別の契約として登録する</label>
+  <button name="step" value="separate">別の契約として変更内容を確認</button>
+  {% elif preview.changes %}
+  {% if form.separate == "1" %}<p>別の契約として登録する選択を確認しました。</p>{% endif %}
+  <input type="hidden" name="confirmed" value="{{ token }}">
+  <button name="step" value="save">{{ "保存" if modal else "確認して保存" }}</button>
+  {% endif %}
+  <button name="step" value="back">入力に戻る</button>
+{% else %}
+  <input type="hidden" name="snapshot" value="{{ form.snapshot }}">
+  <input type="hidden" name="key" value="{{ form.key }}">
+  {% if operation == "end" %}
+    <label>終了日 <input type="date" name="end_on" value="{{ form.end_on }}"></label>
+    <button name="step" value="options">終了日で個別回の一覧を更新</button>
+    <fieldset>
+      <legend>終了日より後の個別編集済みの回</legend>
+      <p>削除する回だけ選択してください。選択しない回はそのまま残ります。</p>
+      {% for key, row, allowed in edited %}
+        <p>{% if allowed %}<label><input type="checkbox" name="selected" value="{{ row.id }}"{% if row.id|string in form.get('selected', []) %} checked{% endif %}> 削除</label>{% endif %}
+          {{ edit_link(row.id, suffix, key ~ " · " ~ row.forecast_on ~ " · " ~ (row.forecast_yen|yen)) }}
+          {% if not allowed %}· {{ "削除済み" if row.visibility == "excluded" else "確定済み" if row.actual_state != "pending" else "今日以前" }}{% endif %}</p>
+      {% else %}<p>対象の個別回はありません。</p>{% endfor %}
+    </fieldset>
+  {% elif operation == "past" %}
+    <p>現在の定期ルールに従い、計画末までの過去の未生成回を追加します。</p>
+  {% else %}
+    {% if old %}<p>頻度を変えるときは、旧定期を終了してから新規登録してください。</p>{% endif %}
+    <label>開始日 <input type="date" name="start_on" value="{{ form.start_on }}"></label>
+    <label>終了日 <input type="date" name="end_on" value="{{ form.end_on }}"></label>
+    {% if old %}<input type="hidden" name="cadence" value="{{ old.cadence }}">
+    {% else %}
+    <label>頻度 <select name="cadence">{% for value, label in cadences.items() %}
+      <option value="{{ value }}"{% if form.cadence == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}</select></label>
+    {% endif %}
+    <label>基準日 <input type="date" name="anchor_on" value="{{ form.anchor_on }}"></label>
+    <label>日付の規則 <select name="day_rule">{% for value, label in day_rules.items() %}
+      <option value="{{ value }}"{% if form.day_rule == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}</select></label>
+    <label>休みの日のとき <select name="weekend">{% for value, label in weekends.items() %}
+      <option value="{{ value }}"{% if form.weekend == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}</select></label>
+    <button name="step" value="options">日付の規則で口座・項目の選択肢を更新</button>
+    <label>口座 <select name="account_id">
+      <option value="">選択</option>
+      {% for id, name in accounts %}<option value="{{ id }}"{% if form.account_id == id|string %} selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <label>項目 <select name="item_id">
+      <option value="">選択</option>
+      {% for id, name, kind in items %}<option value="{{ id }}"{% if not old %} data-kind="{{ kind }}"{% endif %}{% if form.item_id == id|string %} selected{% endif %}>{{ "収入" if kind == "income" else "支出" }} · {{ name }}</option>{% endfor %}
+    </select></label>
+    {% if old and old.months.startswith("=") %}<input type="hidden" name="amount_yen" value="{{ old.amount_yen }}">{% else %}<label>金額（円） <input name="amount_yen" inputmode="numeric" value="{{ form.amount_yen }}"></label>{% endif %}
+    {% if form.payday == "1" %}<input type="hidden" name="payday" value="1">{% endif %}
+  {% endif %}
+  <button name="step" value="preview">変更内容を確認</button>
+{% endif %}
+</form>
+{% if old and rows %}
+<details><summary>登録済みの回（{{ rows|length }}件）</summary>
+  <ul>{% for key, row in rows %}
+    <li>{{ edit_link(row.id, suffix, key ~ " · " ~ row.forecast_on ~ " · " ~ (row.forecast_yen|yen)) }}
+      {% if row.forecast_edited %}· 個別編集{% endif %}
+      {% if row.visibility != "visible" %}· {{ "終了" if row.visibility == "retired" else "削除" }}{% endif %}
+      {% if row.actual_state != "pending" %}· {{ "実績確定" if row.actual_state == "confirmed" else "発生なし" }}{% endif %}</li>
+  {% endfor %}</ul>
+</details>
+{% endif %}

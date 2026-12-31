@@ -1,0 +1,3 @@
+{%- macro page_title(tab, month, tab_title) -%}
+{% if tab == "/daily" %}{{ month.year }}年{{ month.month }}月の資金計画{% else %}{{ tab_title }}{% if tab_title != "資金計画" %} · 資金計画{% endif %}{% endif %}
+{%- endmacro -%}

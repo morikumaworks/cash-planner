@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}控えに戻す · 資金計画{% endblock %}
+{% block content %}
+<h1>この控えに戻しますか？</h1>
+<p>{{ change.stamp.strftime('%Y-%m-%d %H:%M:%S') }}（{{ kinds[change.kind] }}）の控えです。</p>
+<div class="table-scroll" role="region" aria-label="今のデータと控えの違い" tabindex="0">
+<table>
+  <thead><tr><th scope="col">内容</th><th scope="col">今のデータ</th><th scope="col">戻した後</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">最後の変更</th><td class="amount">{{ change.now.changed }}</td><td class="amount">{{ change.then.changed }}</td></tr>
+    <tr><th scope="row">予定・実績</th><td class="amount">{{ change.now.flows|number }}件</td><td class="amount">{{ change.then.flows|number }}件</td></tr>
+    <tr><th scope="row">口座</th><td class="amount">{{ change.now.accounts|number }}件</td><td class="amount">{{ change.then.accounts|number }}件</td></tr>
+    {% for name, now, then in balances %}
+    <tr{% if loop.last %} class="total-row"{% endif %}><th scope="row">{{ name }}（今日の残高）</th><td class="amount">{{ now }}</td><td class="amount">{{ then }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>戻す前に、今の状態の控えを自動で作ります。戻した後に、その控え（種類は「復元前」）でまた戻せます。</li>
+  <li>変更履歴も控えの時点に戻り、「控えからの復元」の1件が加わります。それより後の履歴は、自動で作る控えに残ります。</li>
+</ul>
+<form method="post" action="/edit/restore/{{ selected }}">
+  <input type="hidden" name="snapshot" value="{{ form.snapshot }}">
+  <input type="hidden" name="key" value="{{ form.key }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button type="submit">この控えに戻す</button>
+</form>
+<p><a href="/settings#backup-heading">戻さずに設定へ</a></p>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% if items_sheet %}
+<section id="items" data-items="{{ items_sheet|tojson|forceescape }}" data-suffix="{{ suffix }}"></section>
+<p class="items-links"><a href="/settings#years">表示する年数（いまは{{ data.plan_end.year }}年{{ data.plan_end.month }}月まで）</a> ·
+  <a href="/recurrences">決まりの一覧</a></p>
+{% endif %}

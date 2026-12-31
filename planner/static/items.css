@@ -1,0 +1,163 @@
+#items { color-scheme: light; color: #202426; background: white; font-variant-numeric: tabular-nums; font-size: .9rem; }
+#items, #items * { box-sizing: border-box; }
+#items button, #items input, #items select {
+  font: inherit;
+  background: white;
+  color: #155889;
+  border: 1px solid #7d8a91;
+  border-radius: 5px;
+  padding: .15rem .5rem;
+  margin: .1rem;
+}
+#items button { cursor: pointer; }
+#items button:disabled { opacity: .6; cursor: default; }
+#items button.primary { background: #155889; color: white; }
+#items button.remove { color: #a51d1d; }
+#items a { color: #155889; }
+#items :focus-visible { outline: 3px solid #155889; outline-offset: -2px; }
+#items[aria-busy] { pointer-events: none; }
+#items small { font-size: .78rem; font-weight: normal; }
+
+main:has(#items) { padding-bottom: 0; }
+#planner:has(#items) { position: relative; }
+#planner:has(#items) .tabs { margin-bottom: .4rem; }
+#items .hint { color: #4a555b; }
+/* Between the table and what follows it: floating, it would hide amounts or buttons until the next action. */
+#items [role=status]:not(:empty) {
+  width: fit-content;
+  margin: 0 auto;
+  border: 1px solid #155889;
+  border-radius: 6px;
+  padding: .2rem 1rem;
+  background: #eef5fa;
+}
+#items .items-error { color: #a51d1d; }
+.items-links { margin: .2rem 0; font-size: .85rem; }
+
+/* One quiet line. What explains the page opens over the table, so that nothing moves. */
+#items .hint { position: relative; }
+#items .help { display: inline-block; margin: .1rem .4rem .1rem .1rem; }
+#items .help summary {
+  list-style: none;
+  width: 1.7rem;
+  text-align: center;
+  color: #155889;
+  border: 1px solid #7d8a91;
+  border-radius: 1rem;
+  padding: .1rem 0;
+  cursor: pointer;
+}
+#items .help summary::-webkit-details-marker { display: none; }
+#items .help ul {
+  position: absolute;
+  z-index: 12;
+  left: 0;
+  top: 100%;
+  width: min(34rem, 100%);
+  margin: .2rem 0 0;
+  padding: .5rem .8rem .5rem 1.8rem;
+  background: white;
+  color: #202426;
+  border: 1px solid #155889;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgb(32 36 38 / 20%);
+}
+#items .help li { margin: .2rem 0; }
+
+/* The amounts of every month stay in sight above the months. */
+#items .table-scroll { margin-block: .3rem; overflow: auto; }
+#items table { border-collapse: separate; border-spacing: 0; width: auto; }
+#items tr > * { background: white; padding: 0 .2rem; border: 0; border-right: 1px solid #dfe6ea; border-bottom: 1px solid #c5cfd5; vertical-align: middle; }
+#items thead { position: sticky; top: 0; z-index: 4; }
+#items thead tr > * { background: #edf2f5; text-align: center; white-space: nowrap; padding-block: .15rem; }
+#items thead tr:last-child > * { border-bottom: 2px solid #155889; }
+#items thead .group { text-align: left; padding-left: .6rem; }
+#items thead .group.income { background: #e9f5ec; }
+#items thead .group.expense { background: #f7ecec; }
+#items tr > :first-child { position: sticky; left: 0; z-index: 2; min-width: 6.6rem; text-align: left; white-space: nowrap; font-weight: normal; border-right: 2px solid #c5cfd5; padding-left: .5rem; }
+#items tr > .first { border-left: 2px solid #7d8a91; }
+/* The year in view stays under the heads: the next one takes its place. */
+#items tr.year-line > th {
+  position: sticky;
+  top: calc(var(--head, 6rem) - 1px);
+  left: auto;
+  z-index: 3;
+  padding: .2rem .5rem;
+  background: #155889;
+  color: white;
+  font-weight: bold;
+}
+#items tr.year-line span { position: sticky; left: .5rem; }
+#items .table-scroll { scroll-padding-top: calc(var(--head, 6rem) + 2rem); }
+#items thead th small { display: block; color: #4a555b; }
+#items tbody td { min-width: 6.1rem; }
+#items tbody tr:has(.now) > * { background: #eef5fa; }
+#items button.every { width: 100%; background: white; padding-inline: .2rem; }
+#items button.every > * { display: block; }
+#items button.every small { color: #4a555b; }
+#items .loose { color: #4a555b; }
+#items button.month {
+  display: flex;
+  width: 100%;
+  gap: .25rem;
+  padding-inline: .2rem;
+  white-space: nowrap;
+  align-items: baseline;
+  margin: 0;
+  border-color: transparent;
+  background: transparent;
+  min-height: 1.8rem;
+}
+#items button.month:hover { border-color: #7d8a91; }
+#items .month > :only-child { margin-left: auto; }
+#items .month .yen { margin-left: auto; color: #202426; }
+#items .month.done .yen { color: #5b676d; }
+#items .month.changed { background: #fff6d9; }
+#items .mark { color: #7a5b00; }
+#items .unset { color: #7a5b00; }
+#items .none { color: #7d8a91; }
+#items td > .none { display: block; text-align: right; padding-right: .3rem; }
+
+#items .panel { width: min(34rem, 94vw); border: 1px solid #155889; border-radius: 8px; padding: .8rem 1rem; color: inherit; }
+#items .panel::backdrop { background: rgb(32 36 38 / 25%); }
+#items .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+#items .panel h2 { font-size: 1.05rem; margin: 0; }
+#items .panel form { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin-block: .6rem; }
+#items .panel input[name=yen] { width: 8rem; text-align: right; }
+#items .told p { margin: .2rem 0; font-size: inherit; }
+#items .panel details { margin-top: .8rem; }
+
+@media (max-width: 850px) {
+  #items tr > :first-child { min-width: 4.6rem; white-space: normal; }
+}
+
+#items .panel { box-sizing: border-box; overflow-wrap: anywhere; }
+#items .panel [hidden] { display: none; }
+#items .panel select { max-width: 100%; }
+#items .panel > label { display: inline-block; max-width: 100%; margin-right: .5rem; }
+#items .scope { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin: .4rem 0 .6rem; }
+#items th .name { width: 100%; padding: .2rem; border-color: transparent; background: none; color: inherit; font-weight: inherit; }
+#items th .name:hover, #items th .name:focus-visible { border-color: currentColor; }
+
+/* Out of use: there to be looked at, not to be filled in. */
+#items tr > .idle { background: #f1f1ef; }
+#items .idle, #items .idle button { color: #5c6468; }
+#items .idle button { background: transparent; }
+#items .unused { display: block; }
+
+/* All of them are there, also when they are many. */
+#items .gone { max-height: 14rem; overflow-y: auto; margin: .4rem 0; padding: .4rem .6rem .4rem 1.6rem; border: 1px solid #c9d0d3; white-space: pre-line; }
+
+/* The months with an amount of their own */
+#items .panel form .scope { width: 100%; margin: 0; }
+#items .kinds { display: flex; flex-wrap: wrap; gap: .2rem 1rem; width: 100%; }
+#items .kinds label { white-space: nowrap; }
+#items .pricing, #items .w { width: 100%; margin: .2rem 0; }
+#items .months { display: grid; grid-template-columns: repeat(6, minmax(0, 3.2rem)); gap: .25rem; }
+#items .months .m { margin: 0; padding-inline: 0; text-align: center; }
+#items .m[aria-pressed=true] { background: #155889; color: white; }
+#items .sum { border-collapse: collapse; margin: .4rem 0; }
+#items .sum tr > * { position: static; min-width: 0; border: 0; border-bottom: 1px solid #dfe6ea; padding: .2rem .35rem; text-align: right; white-space: nowrap; }
+#items .sum th { color: #4a555b; font-size: .8rem; }
+#items .sum input { width: min(7rem, 26vw); text-align: right; }
+#items [hidden] { display: none !important; }

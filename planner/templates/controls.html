@@ -1,0 +1,55 @@
+{% macro request(url, region, source, key, value) -%}
+hx-get="/parts/{{ region }}{{ "?" ~ url.split("?", 1)[1] }}" hx-target="#{{ 'daily' if region == 'month' else region }}"
+   hx-swap="outerHTML show:none focus-scroll:false settle:0ms" hx-sync="#{{ 'chart' if region == 'chart' else 'planner' }}:replace"
+   hx-indicator="#{{ source }}-loading" data-selection-key="{{ key }}" data-selection-value="{{ value }}"
+   data-status="{{ source }}"
+{%- endmacro %}
+
+{% macro link(name, url, region, source, key, value, id, selected=false, anchor=none, title=none) -%}
+<a class="action" href="{{ url }}#{{ anchor or region }}" id="{{ id }}"{% if title %} title="{{ title }}"{% endif %}
+   {{ request(url, region, source, key, value) }}{% if selected %} aria-current="true"{% endif %}>{{ name }}</a>
+{%- endmacro %}
+
+{% macro choices(items, label, region, key, replace=true) %}
+<nav aria-label="{{ label }}" class="segments">
+  {% if region == "chart" %}<span>{{ label }}</span>{% endif %}
+  {% for name, url, selected, value in items %}
+  {% if replace %}{{ link(name, url, region, region, key, value, key ~ "-" ~ value, selected, title=name) }}
+  {% else %}<a class="action" href="{{ url }}#{{ region }}" id="{{ key }}-{{ value }}" title="{{ name }}"{% if selected %} aria-current="true"{% endif %}>{{ name }}</a>{% endif %}
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro day_buttons(items, fields) %}
+<form method="get" action="/daily#daily" class="segments day-switch" aria-label="日ごとの表示切替">
+  {% for key, values in fields.items() if key != "days" %}
+  <input type="hidden" name="{{ key }}" value="{{ values[0] }}">
+  {% endfor %}
+  {% for label, url, selected, value in items %}
+  <button class="action" type="submit" name="days" value="{{ value }}" id="days-{{ value }}"
+          {{ request(url, "daily", "daily", "days", value) }} aria-pressed="{{ 'true' if selected else 'false' }}">{{ label }}</button>
+  {% endfor %}
+</form>
+{% endmacro %}
+
+{% macro month_nav(source, items, month_url, current_month) %}
+<nav aria-label="表示月">
+  {% for key, label, target in items %}
+    {% set id = source ~ "-" ~ key %}
+    {% if key == "today" and current_month == target %}<span aria-current="true">{{ label }}</span>
+    {% elif target %}{{ link(label, month_url(target), "month", source, "month", target.isoformat()[:7], id, anchor=source if source == "daily" else "month-header") }}
+    {% else %}<span id="{{ id }}" tabindex="-1">{{ label }}{% if key == "today" %}（期間外）{% endif %}</span>{% endif %}
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro status(source) %}
+<div class="region-status" role="status">
+  <span id="{{ source }}-loading" class="htmx-indicator">読み込み中…</span>
+  <span id="{{ source }}-error" hidden>表示を更新できませんでした。<button type="button">再試行</button></span>
+</div>
+{% endmacro %}
+
+{% macro hidden_accounts(count) %}
+{% if count %}<p class="omitted">表示期間外の口座 {{ count }}件は省略</p>{% endif %}
+{% endmacro %}

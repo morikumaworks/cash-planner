@@ -1,0 +1,9 @@
+{% from "entries.html" import edit_link %}
+<div id="undo-menu"{% if modal_save %} hx-swap-oob="true"{% endif %}>
+{% if (sheet or items_sheet) and not (master_open or subscription_open or recurrence_open) %}{# It stands above the table there. #}
+{% elif undo and receipt_is_current is not sameas false %}
+{{ edit_link("undo/" ~ undo.revision, suffix, "↶ 元に戻す：" ~ undo_label, "undo-menu-action") }}
+{% else %}
+<button type="button" class="undo" disabled>↶ 元に戻す（戻せる操作はありません）</button>
+{% endif %}
+</div>

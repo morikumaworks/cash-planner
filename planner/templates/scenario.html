@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ selected.name ~ " · " if selected }}試算 · 資金計画{% endblock %}
+{% macro old(action, key, default="") %}{{ form.get(key, default) if form.get("action") == action else default }}{% endmacro %}
+{% macro start(action) %}
+<form method="post" action="/edit/scenario/{{ selected.id }}" class="scenario-form">
+<input type="hidden" name="version" value="{{ selected.version }}"><input type="hidden" name="action" value="{{ action }}">
+{% endmacro %}
+{% macro item(action, label="項目", income=false) %}<label>{{ label }}<select name="item" required><option value="">選ぶ</option>
+{% for key, name, kind in items if not income or kind == "income" %}<option value="{{ key }}"{% if old(action, "item") == key|string %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro account(action) %}<label>口座<select name="account" required><option value="">選ぶ</option>
+{% for key, name in data.account_names.items() %}<option value="{{ key }}"{% if old(action, "account") == key|string %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro day(action, key, label, required=true) %}<label>{{ label }}<input type="date" name="{{ key }}" value="{{ old(action, key) }}"{% if required %} required{% endif %}></label>{% endmacro %}
+{% macro yen(action, label="金額（円）") %}<label>{{ label }}<input name="yen" inputmode="numeric" autocomplete="off" value="{{ old(action, 'yen') }}" required></label>{% endmacro %}
+{% macro text(action, default="") %}<label>内容<input name="label" maxlength="100" value="{{ old(action, 'label', default) }}" required></label>{% endmacro %}
+{% block content %}
+<p><a href="/">見通しへ</a>{% if selected %} · <a href="/scenarios">試算の一覧へ</a>{% endif %}</p>
+<h1>{{ selected.name if selected else "試算" }}</h1>
+{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+{% if not selected %}
+<p>条件を変えたらどうなるかを、元の計画と並べて見ます。計画は変わりません。</p>
+{% if scenarios %}<ul>{% for scenario in scenarios %}<li><a href="/scenarios/{{ scenario.id }}">{{ scenario.name }}</a>（条件 {{ scenario.changes|length }}件）</li>{% endfor %}</ul>{% endif %}
+<form method="post" action="/edit/scenario/new" class="scenario-form">
+<input type="hidden" name="version" value="{{ restored }}">
+<label>新しい試算の名前<input name="name" maxlength="100" value="{{ form.get('name', '') }}" placeholder="例：転職した場合" required></label>
+<button type="submit">作る</button></form>
+{% else %}
+{% if token %}<section class="notice"><p>「{{ selected.name }}」を削除しますか？ 計画は変わりません。</p>
+{{ start("delete") }}<input type="hidden" name="token" value="{{ token }}"><button type="submit">削除</button> <a href="/scenarios/{{ selected.id }}">削除しない</a></form></section>{% endif %}
+<section aria-labelledby="result-heading"><h2 id="result-heading">元の計画との比較</h2>
+{% if problem %}<p class="notice">計算できません。{{ problem }}</p>
+{% elif not rows %}<p>計画末を過ぎているため、比べる期間がありません。</p>
+{% else %}<p>{{ tomorrow }} から {{ data.plan_end }} まで</p>
+<div class="table-scroll" role="region" aria-label="元の計画との比較" tabindex="0"><table class="compare">
+<thead><tr><th scope="col">内容</th><th scope="col">元の計画</th><th scope="col">この試算</th><th scope="col">差</th></tr></thead>
+<tbody>{% for label, plan, other, gap, below in rows %}<tr><th scope="row">{{ label }}</th><td class="amount">{{ plan }}</td><td class="amount{{ ' below' if below }}">{{ other }}</td><td class="amount">{{ gap }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if outside %}<p>生活資金合計に入れていない口座：{{ outside|join("、") }}</p>{% endif %}{% endif %}</section>
+<section aria-labelledby="changes-heading"><h2 id="changes-heading">変える条件</h2>
+{% if changes %}<p>上から順に当てます。明日以降の、まだ確定していない予定だけが変わります。</p><ol>
+{% for label, count in changes %}<li>{{ label }}{% if count == 0 %} <strong class="notice">当たる予定がありません</strong>{% elif count %}（{{ count }}件）{% endif %}
+{{ start("remove") }}<input type="hidden" name="index" value="{{ loop.index0 }}"><button type="submit" aria-label="条件{{ loop.index }}を外す">外す</button></form></li>{% endfor %}</ol>
+{% else %}<p>まだありません。下から選んで追加してください。</p>{% endif %}
+<details{% if form.get("action") == "job" %} open{% endif %}><summary>転職</summary>{{ start("job") }}{{ item("job", "停止する給与", true) }}{{ day("job", "start", "停止する日") }}{{ text("job", "新しい給与") }}{{ yen("job", "新しい給与の月額（円）") }}{{ day("job", "new_start", "最初に入る日") }}{{ account("job") }}<button type="submit">条件に追加</button></form></details>
+<details{% if form.get("action") == "amount" %} open{% endif %}><summary>昇給・金額を変える</summary>{{ start("amount") }}{{ item("amount") }}<label>変え方<select name="mode">{% for key, name in (("up", "増やす"), ("down", "減らす"), ("set", "この額にする")) %}<option value="{{ key }}"{% if old("amount", "mode") == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{{ yen("amount") }}{{ day("amount", "start", "開始日") }}{{ day("amount", "end", "終了日（なければ空欄）", false) }}<button type="submit">条件に追加</button></form></details>
+<details{% if form.get("action") == "add" %} open{% endif %}><summary>臨時の支出・副業など、収入や支出を追加</summary>{{ start("add") }}{{ text("add") }}<label>種類<select name="flow_kind"><option value="expense">支出</option><option value="income"{% if old("add", "flow_kind") == "income" %} selected{% endif %}>収入</option></select></label>{{ yen("add") }}<label>回数<select name="cadence">{% for key, name in cadences.items() %}<option value="{{ key }}"{% if old("add", "cadence") == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{{ day("add", "start", "日付（最初の日）") }}{{ day("add", "end", "終了日（なければ空欄）", false) }}{{ account("add") }}<button type="submit">条件に追加</button></form></details>
+<details{% if form.get("action") == "stop" %} open{% endif %}><summary>停止</summary>{{ start("stop") }}{{ item("stop") }}{{ day("stop", "start", "開始日") }}{{ day("stop", "end", "終了日（なければ空欄）", false) }}<button type="submit">条件に追加</button></form></details>
+</section>
+<section aria-labelledby="manage-heading"><h2 id="manage-heading">この試算の名前と削除</h2>
+{{ start("rename") }}<label>名前<input name="name" maxlength="100" value="{{ old('rename', 'name', selected.name) }}" required></label><button type="submit">名前を変える</button></form>
+{{ start("delete") }}<button type="submit">この試算を削除</button></form></section>
+{% endif %}
+{% endblock %}

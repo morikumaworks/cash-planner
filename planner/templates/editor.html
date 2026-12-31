@@ -1,0 +1,188 @@
+{% from "entries.html" import edit_link %}
+{% macro actual_fields(flow, today, plan_end, values) %}
+      <fieldset>
+        <legend>実績{% if flow.forecast_on > today and not flow.actual_on %}（前倒し・発生なし）{% endif %}</legend>
+        <label>実績日 <input type="date" name="actual_on" max="{{ today }}" value="{{ values.get('actual_on', '') }}"></label>
+        <label>実績額（円） <input name="actual_yen" inputmode="numeric" value="{{ values.get('actual_yen', '') }}"></label>
+        <p>実際に発生した日と金額を記録します。</p>
+        <button{% if flow.actual_state != "pending" %} class="primary"{% endif %} name="op" value="actual">確定</button>
+        {% if flow.actual_state == 'pending' and flow.forecast_on <= today and flow.forecast_on <= plan_end and flow.forecast_yen > 0 %}
+        <button name="op" value="as_planned">予定どおり確定</button>
+        {% endif %}
+        <button name="op" value="none">なかったことにする（なし）</button>
+        {% if flow.actual_state != 'pending' %}<button name="op" value="clear">確定を外す</button>{% endif %}
+      </fieldset>
+{% endmacro %}
+<section id="{{ 'modal-editor' if modal else 'editor' }}" aria-label="行の編集"{% if mode %} data-edit-open{% endif %}>
+{% if mode %}
+<h2{% if modal %} id="modal-title" tabindex="-1"{% endif %}>{{ {"new": "行の追加", "row": "行の編集", "bulk": "まとめて確定", "excluded": "終了・削除した行", "item": "項目の追加", "balance": "残高合わせ", "opening": "期首の設定"}[mode] }}</h2>
+{% if message %}<p role="alert">{{ message }}</p>{% endif %}
+{% if flow %}
+<p>行 #{{ flow.id }} · {{ kinds[flow.kind] }} · {{ account_names[flow.account_id] }}{% if flow.to_account_id is not none %} → {{ account_names[flow.to_account_id] }}{% else %} · {{ item_names[flow_item_id] }}{% endif %}
+  · 予測 {{ flow.forecast_on }} {{ flow.forecast_yen|yen }}{% if flow.actual_on %} · 実績 {{ flow.actual_on }} {{ flow.actual_yen|yen }}{% endif %}</p>
+{% include "billing_detail.html" %}
+{% endif %}
+{% if schedule_id and data.recurrences[schedule_id][0].months != "each" %}<p>{{ edit_link("recurrences/" ~ schedule_id, recurrence_suffix, "元の定期 #" ~ schedule_id, recurrence=true) }}</p>{% endif %}
+{% if mode == 'excluded' %}
+  <ul>
+  {% for row, label, token in listed %}
+    <li>{{ edit_link(row.id, suffix, row.forecast_on ~ " " ~ label ~ " " ~ (row.forecast_yen|yen)) }} · {{ "終了" if row.visibility == "retired" else "削除" }}</li>
+  {% else %}<li>終了・削除した行はありません。</li>{% endfor %}
+  </ul>
+{% elif mode != "row" or flow %}
+<form method="post" action="{{ edit_url }}#editor" {% if modal %}hx-post="{{ edit_url }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit{% endif %} novalidate>
+  {% if confirmation %}
+    <h3>{{ confirmation.title }}の確認</h3>
+    {% if confirmation.previous %}
+    <p>変更前　{{ confirmation.previous[0] }} · {{ confirmation.previous[1] }} · {{ confirmation.previous[3]|yen }}</p>
+    {% endif %}
+    {% if flow and flow.kind == "transfer" or not flow and values.get("kind") == "transfer" %}<p>元口座の出金と先口座の入金を同時に更新します。</p>{% endif %}
+    {% if mode not in ("balance", "opening") %}<p>{{ confirmation.rows|length }}件{% if confirmation.total is not none %} · 合計 {{ confirmation.total|yen }}{% endif %}</p>{% endif %}
+    <ul>
+      {% for label, on, state, amount in confirmation.rows %}
+      <li>{{ label }} {{ on }} {{ state }}{% if amount is not none %} {{ amount|yen }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% set balance = confirmation.balance %}
+    {% if balance.opening_observed_on %}
+    <p>{{ balance.opening_observed_on }}の日末の実残高を、翌日の日初に設定します。観測日までの行と調整は履歴に残り、残高は不明のままです。翌日からは入力した期首残高で計算を始めます。</p>
+    {% elif balance.baseline is defined %}
+    <p>現在の計算残高 {{ balance.calculated|yen }} · 同日の調整を除いた計算残高 {{ balance.baseline|yen }} ·
+      調整前の差（実残高 − 調整を除いた計算残高） {{ balance.difference|signed_number }}円</p>
+    <p>保存する調整 {{ balance.delta|signed_number }}円 · 保存後の観測差（計算残高 − 実残高） {% if balance.remaining == 0 %}<strong>一致</strong>{% else %}{{ balance.remaining|signed_number }}円{% endif %}</p>
+    <p>直前の観測以降の「仮」の行 {{ balance.provisional|length }}件</p>
+    {% if balance.provisional %}
+    <ul>{% for day, name, amount in balance.provisional %}
+      <li>{{ day }} {{ name }} {{ amount|signed_number }}円</li>
+    {% endfor %}</ul>
+    {% endif %}
+    {% elif mode == "balance" %}
+    <p>調整を取り消した後の残高は、この調整額を除いて再計算します。</p>
+    {% endif %}
+    {% if confirmation.affected %}
+    <p><strong>保存後に再照合が必要</strong></p>
+    <ul>{% for entry in confirmation.affected %}
+      <li>{{ account_names[entry.account_id] }} · 観測日 {{ entry.on_date }} · 以前の差 {{ entry.previous|signed_number }}円 · 今の差 {{ entry.current|signed_number }}円</li>
+    {% endfor %}</ul>
+    <p>保存後に、差を調整に更新／調整を取り消す／差を残して承認を選べます。</p>
+    {% endif %}
+    {% for name, value in values.items() %}
+      {% if name == 'selected' %}
+        {% for token in value %}<input type="hidden" name="selected" value="{{ token }}">{% endfor %}
+      {% else %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}
+    {% endfor %}
+    <input type="hidden" name="confirmed" value="{{ confirmation.token }}">
+    <button name="step" value="save">{{ "保存" if modal else "確認して保存" }}</button>
+    <button name="step" value="back">入力に戻る</button>
+  {% else %}
+    {% for name in ('snapshot', 'key', 'version') %}
+    <input type="hidden" name="{{ name }}" value="{{ values.get(name, '') }}">
+    {% endfor %}
+    {% if mode in ("balance", "opening") %}
+      <label>口座 <select name="account_id">
+        <option value="">選択</option>
+        {% for id, name in balance_accounts %}
+        <option value="{{ id }}"{% if values.get('account_id') == id|string %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+      <label>観測日 <input type="date" name="observed_on" max="{{ today }}" value="{{ values.get('observed_on', '') }}"></label>
+      <label>日末の実残高（円） <input name="observed_yen" value="{{ values.get('observed_yen', '') }}"></label>
+      {% if mode == "opening" %}
+      <button class="primary" name="op" value="opening">確認</button>
+      {% else %}
+      <button class="primary" name="op" value="adjust">確認</button>
+      {% if can_cancel %}
+      <button name="op" value="ack">差を承認</button>
+      <button name="op" value="cancel_adjustment">調整を取り消す</button>
+      {% endif %}
+      {% endif %}
+    {% elif mode == 'bulk' %}
+      <fieldset><legend>確定する「仮」の行</legend>
+        {% for row, label, token in listed %}
+        <label class="bulk-choice"><input type="checkbox" name="selected" value="{{ token }}"{% if token in values.get('selected', []) %} checked{% endif %}> {{ row.forecast_on }} {{ label }} {{ row.forecast_yen|yen }}</label>
+        {% else %}<p>確定できる「仮」の行はありません。</p>{% endfor %}
+      </fieldset>
+      {% if listed %}<button class="primary" name="op" value="bulk">確認</button>{% endif %}
+    {% elif mode == 'item' %}
+      <label>名前 <input name="name" maxlength="200" value="{{ values.get('name', '') }}"></label>
+      <label>種類 <select name="kind">
+        {% for kind in ('income', 'expense') %}<option value="{{ kind }}"{% if values.get('kind') == kind %} selected{% endif %}>{{ kinds[kind] }}</option>{% endfor %}
+      </select></label>
+      <label>項目の種類 <select name="category">
+        {% for code, label in categories.items() %}
+        <option value="{{ code }}"{% if values.get('category', 'other') == code %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></label>
+      <button class="primary" name="op" value="item">確認</button>
+    {% elif flow and flow.visibility != 'visible' %}
+      <button class="primary" name="op" value="restore">復帰</button>
+    {% elif not flow or flow.visibility == 'visible' %}
+      {% if not flow or flow.actual_state == 'pending' %}
+      <fieldset data-plan-fields>
+        <legend>{% if not flow %}登録内容{% elif flow.forecast_on <= today %}元データの予測{% else %}予定の変更{% endif %}</legend>
+        {% if not flow %}
+        <label>種類 <select name="kind">
+        {% for kind, label in kinds.items() %}<option value="{{ kind }}"{% if values.get('kind') == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></label>
+        {% else %}<input type="hidden" name="kind" value="{{ flow.kind }}">{% endif %}
+        <label>日付 <input type="date" name="forecast_on" max="{{ plan_end }}" value="{{ values.get('forecast_on', '') }}"></label>
+        {% set kind = values.get('kind', '') %}
+        <label data-flow-field="item"{% if kind == 'transfer' %} hidden{% endif %}>項目 <select name="item_id"{% if kind == 'transfer' %} disabled{% endif %}>
+          <option value="">選択</option>
+          {% for id, name, item_kind, start, end in items %}
+          {% set available = item_kind == kind and option_day and option_day >= start|string and (not end or option_day <= end|string) %}
+          <option value="{{ id }}" data-kind="{{ item_kind }}" data-start="{{ start }}" data-end="{{ end or '' }}"{% if values.get('item_id') == id|string %} selected{% endif %}{% if not available %} hidden disabled{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select></label>
+        {% for field, label in [('account_id', '口座'), ('to_account_id', '先口座')] %}
+        {% set is_destination = field == 'to_account_id' %}
+        <label{% if is_destination %} data-flow-field="destination"{% if kind != 'transfer' %} hidden{% endif %}{% endif %}>{% if not is_destination %}<span data-source-prefix{% if kind != 'transfer' %} hidden{% endif %}>元</span>{% endif %}{{ label }}
+          <select name="{{ field }}"{% if is_destination and kind != 'transfer' %} disabled{% endif %}>
+          <option value="">選択</option>
+          {% for id, name, start, end in accounts %}
+          {% set available = option_day and option_day >= start|string and (not end or option_day <= end|string) %}
+          <option value="{{ id }}" data-start="{{ start }}" data-end="{{ end or '' }}"{% if values.get(field) == id|string %} selected{% endif %}{% if not available %} hidden disabled{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select></label>
+        {% endfor %}
+        <label>金額（円） <input name="forecast_yen" inputmode="numeric" value="{{ values.get('forecast_yen', '') }}"></label>
+        <label>メモ <textarea name="memo" maxlength="2000">
+{{ values.get('memo', '') }}</textarea></label>
+        <p>予定を動かすときは、日付と金額をここで変更します。</p>
+        <button class="primary" name="op" value="save_plan">保存</button>
+        <button class="native-options" name="step" value="options">選択肢を更新</button>
+        {% if not flow %}<p>実際に発生した日と金額を記録するときは「実績の登録」を選びます。</p><button name="op" value="actual">実績を登録</button>{% endif %}
+      </fieldset>
+      {% endif %}
+      {% if flow and (flow.forecast_on <= today or flow.actual_on) %}
+        {{ actual_fields(flow, today, plan_end, values) }}
+      {% endif %}
+      {% if flow and flow.forecast_on > today and not flow.actual_on %}
+      <details{% if values.get('op') in ('actual', 'none') %} open{% endif %}>
+        <summary>前倒しで実績を入力・発生なし</summary>
+        {{ actual_fields(flow, today, plan_end, values) }}
+      </details>
+      {% endif %}
+      {% if flow and flow.actual_state == 'pending' %}
+      <button name="op" value="exclude">削除</button>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+</form>
+{% endif %}
+{% if show_submitted %}
+<details><summary>送信した内容</summary>
+  <dl>
+    {% for name, label in [('kind', '種類'), ('forecast_on', '予定日・登録日'), ('forecast_yen', '予定額・登録額'), ('actual_on', '実績日'), ('actual_yen', '実績額'), ('memo', 'メモ'), ('name', '名前'), ('observed_on', '観測日'), ('observed_yen', '日末の実残高')] %}
+    {% if values.get(name) %}<dt>{{ label }}</dt><dd>{{ kinds.get(values[name], values[name]) if name == 'kind' else values[name] }}</dd>{% endif %}
+    {% endfor %}
+    {% for name, label, names in [('account_id', '口座', account_names), ('to_account_id', '先口座', account_names), ('item_id', '項目', item_names)] %}
+    {% if values.get(name) %}<dt>{{ label }}</dt><dd>{{ names.get(values[name]|int, values[name]) }}</dd>{% endif %}
+    {% endfor %}
+    {% if values.get('selected') %}<dt>選んだ行</dt><dd>{{ values.selected|join('、') }}</dd>{% endif %}
+  </dl>
+</details>
+{% endif %}
+{% if not modal %}<p><a href="{{ selection }}">一覧へ戻る</a></p>{% endif %}
+{% endif %}
+</section>

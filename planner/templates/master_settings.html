@@ -1,0 +1,39 @@
+{% from "entries.html" import edit_link %}
+<section aria-labelledby="accounts-heading">
+  <h2 id="accounts-heading">口座</h2>
+  {{ edit_link("master/account/new", suffix, "口座を追加", "account-new") }}
+  <table>
+    <thead><tr><th>名称</th><th>下限</th><th>有効期間</th><th>計画対象</th><th>期首</th><th>状態</th><th>並び順</th></tr></thead>
+    <tbody>
+    {% for account in data.accounts %}
+    <tr>
+      <th scope="row">{{ edit_link("master/account/" ~ account.id, suffix, data.account_names[account.id], "account-" ~ account.id) }}</th>
+      <td>{{ account.floor_yen|yen }}</td><td>{{ account.active_from }}〜{{ account.active_to or "" }}</td>
+      <td>{{ "含める" if account.planning else "含めない" }}</td>
+      <td>{% if account.opening_on %}{{ account.opening_on }} · {{ account.opening_yen|yen }}{% else %}未設定{% endif %}</td>
+      <td>{% if account.id in closed_balances %}終了 · 終了日の残高 {{ closed_balances[account.id] }}{% elif today < account.active_from %}開始前{% else %}有効{% endif %}</td>
+      <td>
+        {% set index = loop.index0 %}
+        {% set count = loop.length %}
+        {% for direction, label in (("up", "上へ"), ("down", "下へ")) %}
+        <form method="post" action="/edit/account-order/{{ account.id }}/{{ direction }}{{ suffix }}">
+          <input type="hidden" name="snapshot" value="{{ snapshot }}">
+          <input type="hidden" name="key" value="{{ order_keys[account.id][loop.index0] }}">
+          <button aria-label="{{ data.account_names[account.id] }}を{{ label }}"{% if (direction == "up" and index == 0) or (direction == "down" and index == count - 1) %} disabled{% endif %}>{{ label }}</button>
+        </form>
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section aria-labelledby="items-heading">
+  <h2 id="items-heading">項目</h2>
+  {{ edit_link("item", suffix, "項目の追加") }}
+  <ul>{% for id, name in data.item_names.items() %}
+    {% set kind, start, end = data.item_metadata[id] %}
+    <li>{{ edit_link("master/item/" ~ id, suffix, name, "item-" ~ id) }} · {{ "収入" if kind == "income" else "支出" }} · {{ start }}〜{{ end or "" }}
+      {{ categories[data.item_categories[id]] }}{% if end and end < today %} · 終了{% endif %}{% if data.item_settings[id][0] %} · カードの引落{% endif %}</li>
+  {% endfor %}</ul>
+</section>

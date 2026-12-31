@@ -1,0 +1,12 @@
+{% from "entries.html" import edit_link %}
+<p>{{ edit_link("recurrences/new", suffix, "定期を登録", "recurrence-new") }} ·
+  <a href="/settings#years">表示する年数（いまは{{ data.plan_end.year }}年{{ data.plan_end.month }}月まで）</a></p>
+<ul>
+{% for id, (rule, version) in data.recurrences.items() if rule.months != "each" %}
+  <li>{{ edit_link("recurrences/" ~ id, suffix,
+                    data.item_names[rule.item_id] ~ "（" ~ data.account_names[rule.account_id] ~ "）", "recurrence-" ~ id) }}
+    · {{ cadences[rule.cadence] }} · {% if not rule.months.startswith("=") %}{{ rule.amount_yen|yen }}{% endif %}{% if rule.months %} {{ rule.months|months_text }}{% endif %} · {{ rule.start_on }} ～ {{ rule.end_on or "終了日なし" }}</li>
+{% else %}
+  <li>定期はまだ登録されていません。</li>
+{% endfor %}
+</ul>

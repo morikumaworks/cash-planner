@@ -1,0 +1,23 @@
+{% from "entries.html" import edit_link %}
+<details>
+<summary>予実差</summary>
+<p>確定済み（「なし」は0円）の行を、現在保存されている予測値と比較します。収入・支出は予測と実績を同じ月の分として集計します。資金移動はそれぞれの日付の月に集計します。差は実績 − 予測です。</p>
+{% for month, groups in variance.items() %}
+<details{% if loop.first %} open{% endif %}>
+<summary>{{ month.strftime("%Y年%m月") }}</summary>
+<table>
+<thead><tr><th>項目・振替の口座</th><th>予測</th><th>実績</th><th>差</th><th>月をまたいだ元行</th></tr></thead>
+<tbody>
+{% for label, forecast, actual, difference, flows in groups %}
+<tr><th scope="row">{{ label }}</th><td>{{ forecast|yen }}</td><td>{{ actual|yen }}</td><td>{{ difference|signed_number }}円</td>
+<td>
+{% for id, (before, after) in flows.items() %}
+  {{ edit_link(id, suffix, before ~ " → " ~ after ~ " #" ~ id) }}
+{% else %}—{% endfor %}
+</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</details>
+{% else %}<p>確定済みの行はありません。</p>{% endfor %}
+</details>

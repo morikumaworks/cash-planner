@@ -1,0 +1,13 @@
+<ul>
+{% for table, id, action, fields in undo_rows %}
+  <li>{{ table }} #{{ id }} · {{ action }}
+    {% if fields %}
+    <ul>
+    {% for label, current, restored in fields %}
+      <li>{{ label }} {{ current }} → {{ restored }}</li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>

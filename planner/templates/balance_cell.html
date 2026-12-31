@@ -1,0 +1,5 @@
+{% macro value(text) -%}
+{% if text == "残高不明" %}<span aria-hidden="true">-</span><span class="sr-only">残高不明</span>
+{%- elif text == "期間外" %}<span class="sr-only">期間外</span>
+{%- else %}{{ text }}{% endif %}
+{%- endmacro %}

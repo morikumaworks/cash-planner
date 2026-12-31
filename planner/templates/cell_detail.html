@@ -1,0 +1,33 @@
+{% extends "base.html" if not modal else "fragment_only.html" %}
+{% from "entries.html" import edit_link, badge %}
+{% block content %}
+<h1 id="modal-title" tabindex="-1">{{ title }}</h1>
+{% if balance %}
+<dl>
+  <dt>前日残高</dt><dd>{{ previous.yen|yen if previous and previous.status == "known" else "残高不明" if previous and previous.status == "unknown" else "期間外" }}</dd>
+  {% if opening is not none %}<dt>期首残高</dt><dd>{{ opening|yen }}</dd>{% endif %}
+  <dt>当日の増減</dt>
+  <dd><ul>{% for id, label, amount in legs %}
+    <li>{{ edit_link(id, suffix, label) }} {{ amount|signed_number }}円
+      {% with billing_detail=billing_details.get(id) %}{% include "billing_detail.html" %}{% endwith %}
+    </li>
+    {% else %}<li>動きなし</li>{% endfor %}</ul></dd>
+  <dt>残高合わせ</dt><dd>{% if balance.adjustment %}{{ balance.adjustment.delta_yen|signed_number }}円 · 観測額 {{ balance.adjustment.observed_yen|yen }}
+    {% if balance.observation_difference_yen is not none %}· {% if balance.observation_difference_yen == 0 %}一致（観測差 0円）{% else %}観測差 {{ balance.observation_difference_yen|signed_number }}円{% endif %}{% endif %}
+    {% else %}記録なし{% endif %}</dd>
+  <dt>日末残高</dt><dd>{{ balance.balance.yen|yen if balance.balance.status == "known" else "残高不明" }}</dd>
+  <dt>下限との差</dt><dd>{{ ((balance.balance.yen - account.floor_yen)|signed_number ~ "円") if balance.balance.status == "known" else "残高不明" }}</dd>
+</dl>
+{% if balance.balance.status == "unknown" %}
+<p>{% if account.opening_on %}期首日（{{ account.opening_on }}）より前です。{% else %}期首残高が設定されていません。{% endif %}</p>
+{% if not account.opening_on and account.active_from <= today %}{{ edit_link("opening:" ~ account.id, suffix, "期首を設定") }}{% endif %}
+{% elif day <= today %}{{ edit_link("balance:" ~ account.id ~ ":" ~ day, suffix, "残高合わせ") }}{% endif %}
+{% else %}
+<ul>{% for entry in entries %}
+  <li>{{ edit_link(entry.id, suffix, entry.label) }} {{ entry.amount|yen }} {{ badge(entry.category) }}
+    {% with billing_detail=billing_details.get(entry.id) %}{% include "billing_detail.html" %}{% endwith %}
+  </li>
+{% else %}<li>動きなし</li>{% endfor %}</ul>
+{% endif %}
+{% if not modal %}<p><a href="{{ selection }}#daily">一覧へ戻る</a></p>{% endif %}
+{% endblock %}

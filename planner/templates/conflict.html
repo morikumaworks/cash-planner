@@ -1,0 +1,23 @@
+<section id="{{ 'modal-editor' if modal else 'editor' }}" aria-labelledby="modal-title">
+  <h2 id="modal-title" tabindex="-1">操作を続けられません</h2>
+  <p role="alert">{{ message }}</p>
+  <p><a href="{{ selection }}">画面全体を再読み込み</a>してから、操作を開き直してください。</p>
+  {% if submitted %}
+  <details open><summary>送信した内容</summary>
+    <dl>
+    {% set labels = {
+        'op': '操作', 'kind': '種類', 'forecast_on': '予定日・登録日', 'forecast_yen': '予定額・登録額',
+        'actual_on': '実績日', 'actual_yen': '実績額', 'memo': 'メモ', 'name': '名前',
+        'observed_on': '観測日', 'observed_yen': '日末の実残高', 'account_id': '口座番号',
+        'to_account_id': '先口座番号', 'item_id': '項目番号', 'selected': '選んだ対象',
+        'start_on': '開始日', 'end_on': '終了日', 'anchor_on': '基準日', 'cadence': '頻度',
+        'day_rule': '日付の規則', 'weekend': '休みの日のとき', 'amount_yen': '金額',
+        'plan_end_month': '計画末', 'separate': '別の契約'
+    } %}
+    {% for name, value in submitted.items() %}
+      <dt>{{ labels.get(name, name) }}</dt><dd>{{ value|join('、') if value is not string else value }}</dd>
+    {% endfor %}
+    </dl>
+  </details>
+  {% endif %}
+</section>

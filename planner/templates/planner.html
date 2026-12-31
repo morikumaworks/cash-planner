@@ -1,0 +1,36 @@
+<div id="planner" hx-history="false" data-snapshot="{{ snapshot }}" data-selection="{{ selection }}">
+{% from "entries.html" import edit_link %}
+<nav class="tabs" aria-label="資金計画の画面">
+{% for path, label, url in tabs[:3] %}
+  <a href="{{ url }}" data-tab{% if path == tab or path == "/items" and tab == "/recurrences" %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+  <details class="more"><summary id="more-menu"{% if tab not in ("/table", "/items", "/", "/recurrences") %} aria-current="true"{% endif %}>その他{%
+    if tab not in ("/table", "/items", "/", "/recurrences") %}：{{ tab_title }}{% endif %}</summary><div>
+  {% for path, label, url in tabs[3:] if path != "/recurrences" %}
+    <a href="{{ url }}" data-tab{% if path == tab %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+    <a href="/scenarios">試算</a>
+    {% include "undo_menu.html" %}
+  </div></details>
+</nav>
+{% if tab == "/daily" %}{% include "month_header.html" %}{% else %}<h1{% if tab in ("/table", "/items") %} class="sr-only"{% endif %}>{{ tab_title }}</h1>{% endif %}
+{% include "save_notice.html" %}
+<p id="snapshot-notice" role="status" hidden>業務日またはデータが変わりました。<a href="{{ selection }}">画面全体を再読み込み</a>してください。</p>
+<p id="edit-error" role="alert" hidden></p>
+{% include "editor.html" %}
+{% include "news.html" %}
+{% include "tab_content.html" %}
+<dialog id="planner-dialog" aria-labelledby="modal-title">
+  <div class="dialog-actions">
+    <button type="button" id="modal-back" hidden>戻る</button>
+    <button type="button" id="modal-close">閉じる</button>
+  </div>
+  <section id="modal-discard" aria-labelledby="discard-title" hidden>
+    <h2 id="discard-title" tabindex="-1">入力した内容を破棄しますか？</h2>
+    <button type="button" id="discard-confirm">破棄する</button>
+    <button type="button" id="discard-cancel">入力に戻る</button>
+  </section>
+  <p id="modal-error" role="alert" hidden></p>
+  <div id="modal-content"><h2 id="modal-title" tabindex="-1">読み込み中</h2></div>
+</dialog>
+</div>

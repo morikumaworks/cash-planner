@@ -1,0 +1,42 @@
+{% from "entries.html" import edit_link %}
+<div id="tab-content" tabindex="-1">
+{% if master_open %}
+  {% include "master_editor.html" %}
+{% elif subscription_open %}
+  {% include "subscription_editor.html" %}
+{% elif recurrence_open %}
+  {% include "recurrence_editor.html" %}
+{% elif tab == "/table" %}
+  {% include "table.html" %}
+{% elif tab == "/items" %}
+  {% include "items.html" %}
+{% elif tab == "/" %}
+  {% include "outlook.html" %}
+{% elif tab == "/daily" %}
+  {% include "waiting.html" %}
+  {% include "daily.html" %}
+  {% include "monthly.html" %}
+{% elif tab == "/overview" %}
+  {% include "chart.html" %}
+  {% include "minimum.html" %}
+  {% include "waiting.html" %}
+  {% include "variance.html" %}
+{% elif tab == "/subscriptions" %}
+  {% include "subscriptions.html" %}
+{% elif tab == "/recurrences" %}
+  {% include "recurrences.html" %}
+{% else %}
+  {% include "years.html" %}
+  {% include "master_settings.html" %}
+  <p><a href="/history">変更履歴</a></p>
+  {% include "backup_settings.html" %}
+  <section aria-labelledby="excluded-heading">
+    <h2 id="excluded-heading">終了・削除した行</h2>
+    <ul>
+    {% for row, label, token in listed %}
+      <li>{{ edit_link(row.id, suffix, row.forecast_on ~ " " ~ label ~ " " ~ (row.forecast_yen|yen)) }} · {{ "終了" if row.visibility == "retired" else "削除" }}</li>
+    {% else %}<li>終了・削除した行はありません。</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+</div>

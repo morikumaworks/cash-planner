@@ -1,0 +1,29 @@
+{% from "balance_cell.html" import value %}
+<section id="monthly" aria-labelledby="monthly-heading"{% if part == "month" %} hx-swap-oob="true"{% endif %}>
+<h2 id="monthly-heading">月次の要約</h2>
+<p class="table-unit">単位：円</p>
+<div class="table-scroll" role="region" aria-labelledby="monthly-heading" tabindex="0">
+<table id="monthly-table">
+  <thead><tr>
+    <th scope="col">口座</th><th scope="col">集計期間</th><th scope="col">月末残高</th>
+    <th scope="col">月内最小</th><th scope="col">収入</th>
+    <th scope="col">支出</th><th scope="col">差引</th>
+  </tr></thead>
+  <tbody>
+    {% for summary in summaries %}
+    <tr{% if loop.last %} class="total-row"{% endif %}>
+      <th scope="row">{{ summary.name }}</th>
+      <td>{% if summary.range %}{{ summary.range[0] }} ～ {{ summary.range[1] }}{% else %}<span class="sr-only">期間外</span>{% endif %}</td>
+      <td class="amount">{{ value(summary.ending) }}</td>
+      <td class="amount">{{ value(summary.minimum) }}{% if summary.minimum_on %}<small class="amount-note">{{ summary.minimum_on }}</small>{% endif %}</td>
+      <td class="amount">{{ summary.cash.income_yen|number }}</td>
+      <td class="amount">{{ summary.cash.expense_yen|number }}</td>
+      <td class="amount">{{ summary.cash.net_yen|number }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p>月途中で口座の対象期間が終わる場合、月末残高欄には対象最終日の残高を表示します。</p>
+
+</section>

@@ -1,0 +1,9 @@
+{% from "entries.html" import edit_link %}
+<section class="waiting" id="waiting"{% if part == "month" %} hx-swap-oob="true"{% endif %} aria-label="まだ済んでいない物">
+{% if provisional_count %}<p>仮 {{ provisional_count }}件</p>{% endif %}
+{% for entry in waiting %}
+<p>{% set description = account_names[entry.account_id] ~ " · 観測日 " ~ entry.on_date ~ " · 以前の差 " ~ (entry.previous|signed_number) ~ "円 · 今の差 " ~ (entry.current|signed_number) ~ "円" %}
+  <span title="{{ description }}">再照合が必要：{{ account_names[entry.account_id] }} {{ entry.on_date.month }}/{{ entry.on_date.day }}</span>
+  {{ edit_link("balance:" ~ entry.account_id ~ ":" ~ entry.on_date, suffix, "再照合する") }}</p>
+{% endfor %}
+</section>

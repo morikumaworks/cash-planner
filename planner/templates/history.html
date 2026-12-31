@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}変更履歴{% endblock %}
+{% block content %}
+<a href="/settings">設定に戻る</a>
+<h1>変更履歴</h1>
+<p>日時は日本時間です。</p>
+{% for stamp, title, rows in entries %}
+<section>
+  <h2>{{ stamp }}　{{ title }}</h2>
+  {% for table, target, fields in rows %}
+  <h3>{{ table }}　{{ target }}</h3>
+  {% if fields %}
+  <ul>
+    {% for label, before, after in fields %}
+    <li>{{ label }}　{{ before }}{% if after is not none %} → {{ after }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endfor %}
+</section>
+{% else %}
+<p>変更履歴はありません。</p>
+{% endfor %}
+<nav>
+  {% if number > 1 %}<a href="?page={{ number - 1 }}">新しい50件</a>{% endif %}
+  {% if more %}<a href="?page={{ number + 1 }}">古い50件</a>{% endif %}
+</nav>
+{% endblock %}

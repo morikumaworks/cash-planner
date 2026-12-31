@@ -1,0 +1,30 @@
+{% extends "base.html" if not modal else "fragment_only.html" %}
+{% block title %}直前の操作の取消を確認{% endblock %}
+{% block content %}
+<h1 id="modal-title" tabindex="-1">直前の操作の取消を確認</h1>
+<p>{{ undo_title }} · <time datetime="{{ undo.saved_at.isoformat() }}">{{ undo.saved_at.strftime('%Y-%m-%d %H:%M:%S') }} JST</time> · {{ undo_rows|length }}件</p>
+{% if undo.business_day != today %}
+<p>保存時の業務日 {{ undo.business_day }} → 現在の業務日 {{ today }}</p>
+{% endif %}
+{% include "undo_rows.html" %}
+{% if undo.reconciliation %}
+<h2>「再照合が必要」の変化</h2>
+<ul>
+{% for account, day, current, restored in undo.reconciliation %}
+  <li>{{ account }} · {{ day }} ·
+    {% if current and current.requires_review %}再照合が必要（以前の差 {{ current.previous|yen }}、今の差 {{ current.current|yen }}）{% elif current and current.current == 0 %}一致{% else %}再照合の表示なし{% endif %}
+    →
+    {% if restored and restored.requires_review %}再照合が必要（以前の差 {{ restored.previous|yen }}、今の差 {{ restored.current|yen }}）{% elif restored and restored.current == 0 %}一致{% else %}再照合の表示なし{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endif %}
+<form method="post" {% if modal %}hx-post="{{ action }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit{% endif %} action="{{ action }}">
+  {% for name, value in form.items() %}
+  <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {% endfor %}
+  <input type="hidden" name="confirmed" value="{{ token }}">
+  <button type="submit">{{ "取り消す" if modal else "確認して取り消す" }}</button>
+</form>
+{% if not modal %}<p><a href="{{ selection }}">一覧へ戻る</a></p>{% endif %}
+{% endblock %}

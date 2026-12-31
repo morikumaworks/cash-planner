@@ -1,0 +1,5 @@
+Python 3.11以上が見つからないため、準備を止めました。何も変えていません。
+
+1. https://www.python.org/downloads/windows/ を開き、Python 3.11以上の「Windows installer (64-bit)」を入れます。
+2. 最初の画面で「Add python.exe to PATH」に印を付けます。
+3. 入れ終わったら、setup.cmd をもう一度開きます。

@@ -1,0 +1,8 @@
+{% from "controls.html" import month_nav, status %}
+<header class="month-header" id="month-header"{% if part == "month" or modal_save %} hx-swap-oob="true"{% endif %}>
+  <h1 id="month-title">{{ month.year }}年{{ month.month }}月の資金計画</h1>
+  <p>今日 <time>{{ today }}</time> · 計画末 <time>{{ plan_end }}</time>
+    {% if fictional %}<strong>架空データ</strong>{% endif %}</p>
+  {{ month_nav("header", month_choices, month_url, month) }}
+  {{ status("header") }}
+</header>

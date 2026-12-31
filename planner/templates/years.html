@@ -1,0 +1,12 @@
+<section aria-labelledby="years">
+  <h2 id="years">表示する年数</h2>
+  <form method="post" action="/edit/years" hx-boost="false">
+    <label>何年先まで見せるか <select name="years">
+    {% for number, end in year_choices %}
+      <option value="{{ number }}"{% if number == years_now %} selected{% endif %}>{{ number }}年（{{ end.year }}年12月まで）</option>
+    {% endfor %}
+    </select></label>
+    <button type="submit">変える</button>
+  </form>
+  <p>7月になると、次の年が自動で加わります。年数を減らしても予定は消えず、見える範囲だけが狭くなります。残高が0円を下回る知らせも、見える範囲の分だけ出ます。</p>
+</section>

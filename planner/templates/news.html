@@ -1,0 +1,21 @@
+{% if grow_notice %}<p class="notice" role="status">{{ grow_notice }}</p>{% endif %}
+{% for note in news %}
+<section class="news" aria-label="年の追加の知らせ">
+  <form method="post" action="/edit/years" hx-boost="false">
+    <strong>{{ note["first"][:4] }}年{% if note["first"][:4] != note["last"][:4] %}から{{ note["last"][:4] }}年{% endif %}の分を追加しました。</strong>
+    前からある予定は変えていません。これより前の操作は、「元に戻す」では戻せません。
+    {% if loop.first %}<button type="submit" name="seen" value="{{ note["key"] }}">確認した</button>{% endif %}
+  </form>
+  {% for warning in note.get("below", []) %}<p role="alert">{{ warning }}</p>{% endfor %}
+  <details>
+    <summary>続けた項目 {{ note["on"]|length + note["new"]|length }}件{% if note["moves"] is defined %} ・ 資金移動 {{ note["moves"] }}件{% endif %} ・ 「未定」にした項目 {{ note["open"]|length }}件{% if note["off"] %} ・ 使わない月にした項目 {{ note["off"]|length }}件{% endif %}</summary>
+    <dl>
+    {% for key, title in grown_titles.items() if note[key] %}
+      <dt>{{ title }}</dt><dd>{{ note[key]|join("、") }}</dd>
+    {% endfor %}
+    </dl>
+    <p>「未定」の月は、金額が決まったら入れてください。{% if note["moves"] %}資金移動は、最後の年と同じ日・同じ金額・同じ口座で1件ずつ追加しました。{% endif %}</p>
+    {% if note["left"] %}<p>使わなくなった口座の資金移動 {{ note["left"] }}件は追加していません。</p>{% endif %}
+  </details>
+</section>
+{% endfor %}

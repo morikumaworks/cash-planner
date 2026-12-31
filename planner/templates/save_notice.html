@@ -1,0 +1,19 @@
+{% from "entries.html" import edit_link %}
+<div id="save-notice" aria-live="polite"{% if modal_save %} hx-swap-oob="innerHTML"{% endif %}>
+{% if storage_notice %}<p>{{ storage_notice }}</p>{% endif %}
+{% for notice in daily_notice %}<p>{{ notice }}</p>{% endfor %}
+{% if undone %}<p>直前の操作を取り消しました。</p>{% endif %}
+{% if tab == "/table" %}
+{% elif undo and tab != "/items" and receipt_is_current is not sameas false %}
+<section aria-label="直前の保存" id="last-edit">
+  <p><span{% if not saved %} class="redirect-saved"{% endif %}>保存しました · </span>直前の保存 · {{ undo_title }} · <time datetime="{{ undo.saved_at.isoformat() }}">{{ undo.saved_at.strftime('%Y-%m-%d %H:%M:%S') }} JST</time> · {{ undo_count }}件</p>
+  {% for impact in save_impacts %}<p>{{ impact }}</p>{% endfor %}
+  {{ edit_link("undo/" ~ undo.revision, suffix, "取り消す", "undo-action") }}
+</section>
+{% elif undo_unavailable %}
+<p>{{ undo_unavailable }}</p>
+{% elif saved %}
+<p>保存しました。</p>
+{% endif %}
+<p id="undo-complete">直前の操作を取り消しました。</p>
+</div>

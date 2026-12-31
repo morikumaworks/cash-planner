@@ -1,0 +1,35 @@
+{% macro cell_action(path, suffix, id, label) -%}
+<button class="cell-action" id="{{ id }}" type="button" aria-label="{{ label }}" aria-haspopup="dialog"
+        hx-get="/edit/{{ path }}{{ suffix }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit></button>
+<a class="cell-fallback" href="/edit/{{ path }}{{ suffix }}" aria-label="{{ label }}"></a>
+<span class="cell-display" aria-hidden="true">{{ caller() }}</span>
+{%- endmacro %}
+{% macro entry_cell(entries, total, suffix, day, kind, name) %}
+  {% set id = 'cell-' ~ day ~ '-' ~ kind %}
+  {% set count = entries|length %}
+  {% if count == 0 %}
+    {% set path = 'new:' ~ kind ~ ':' ~ day %}
+    {% set label = '追加' %}
+  {% elif count == 1 %}
+    {% set path = entries[0].id %}
+    {% set label = entries[0].label ~ ' ' ~ (entries[0].amount|yen) ~ ' ' ~ entries[0].state %}
+  {% else %}
+    {% set path = 'cell:' ~ kind ~ ':' ~ day %}
+    {% set states = entries|map(attribute="state")|unique|join('・') %}
+    {% set label = count ~ '件の内訳' ~ (' ' ~ (total|yen) if total is not none else '') ~ ' ' ~ states %}
+  {% endif %}
+  {% call cell_action(path, suffix, id, day ~ ' ' ~ name ~ ' ' ~ label) %}
+    {% if count > 1 %}
+      <span class="daily-entry"><span>{{ count }}件の内訳
+        {% for category in entries|map(attribute="category")|select|unique %}{{ badge(category) }}{% endfor %}
+      </span>{% if total is not none %}<span class="amount">{{ total|number }}</span>{% endif %}</span>
+    {% elif entries %}
+      <span class="daily-entry"><span>{{ entries[0].label }} {{ badge(entries[0].category) }}</span> <span class="amount">{{ entries[0].amount|number }}</span></span>
+    {% else %}—{% endif %}
+  {% endcall %}
+{% endmacro %}
+{% macro badge(category) %}{% if category %}<span class="category">{{ category }}</span>{% endif %}{% endmacro %}
+{% macro edit_link(path, suffix, label, id=none, recurrence=false) -%}
+<a class="action" href="/edit/{{ path }}{{ suffix }}"{% if id %} id="{{ id }}"{% endif %} aria-haspopup="dialog"
+   hx-get="/edit/{{ path }}{{ suffix }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit{% if recurrence %} data-recurrence-edit{% endif %}>{{ label }}</a>
+{%- endmacro %}

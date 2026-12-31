@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/static/icon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}資金計画{% endblock %}</title>
+  {% if stop_token %}{% block pages %}<script src="/static/pages.js" defer></script>{% endblock %}{% endif %}
+  {% block scripts %}{% endblock %}
+  {% if stop_token %}{% block alive %}<script src="/static/alive.js" data-run="{{ run }}" defer></script>{% endblock %}{% endif %}
+  <link rel="stylesheet" href="/static/planner.css">
+</head>
+<body>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

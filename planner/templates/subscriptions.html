@@ -1,0 +1,40 @@
+{% from "entries.html" import edit_link %}
+{{ edit_link("subscription/new/new", suffix, "サブスクを追加") }}
+<p>合計は今日が有効期間に含まれる契約の金額です。</p>
+<p>月間合計 {{ subscription_totals.monthly|yen }}/月 · 年間合計 {{ subscription_totals.yearly|yen }}/年 · 年換算 {{ annualized|yen }}/年（月間合計 × 12 ＋ 年間合計）</p>
+{% for cadence, rows in subscription_groups.items() %}
+<section aria-labelledby="subscriptions-{{ cadence }}">
+<h2 id="subscriptions-{{ cadence }}">{{ "年間" if cadence == "yearly" else "月間" }}</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-labelledby="subscriptions-{{ cadence }}">
+<table>
+<thead><tr><th>名称</th><th>用途</th><th>金額</th><th>更新基準日</th><th>次回更新日</th><th>使用頻度</th><th>カード</th><th>有効期間</th><th>カード引落との対応</th><th>操作</th></tr></thead>
+<tbody>
+{% for sub, next_on, assigned in rows %}
+<tr>
+  <th scope="row">{{ sub.name }}</th><td>{{ sub.purpose }}</td><td>{{ sub.amount_yen|yen }}</td>
+  <td>{{ sub.renewal_anchor }}</td><td>{{ next_on or "—" }}</td><td>{{ sub.usage_frequency }}</td>
+  <td>{{ data.item_names[sub.card_item_id] }}</td>
+  <td>{{ sub.active_from }}〜{{ sub.active_to or "" }}{% if sub.active_to and sub.active_to < today %}（終了）{% elif sub.active_from > today %}（開始前）{% endif %}</td>
+  <td>
+    {% if (next_on and next_on not in assigned) or not assigned %}未対応{% endif %}
+    {% if assigned %}
+    <ul>{% for on, row in assigned.items() %}
+      {% set detail = billing_details[row.flow_id] %}
+      <li>{{ edit_link("subscription/billing/" ~ sub.id ~ "/" ~ on, suffix, on ~ " の対応を編集") }} ·
+        {{ edit_link(row.flow_id, suffix, detail.on ~ " の引落 #" ~ row.flow_id) }} · {{ row.amount_yen|yen }}
+        {% if detail.excess %}<strong class="notice">内訳の方が多い</strong>{% endif %}
+      </li>
+    {% endfor %}</ul>
+    {% endif %}
+    {{ edit_link("subscription/billing/" ~ sub.id, suffix, "更新回を対応させる") }}
+  </td>
+  <td>{{ edit_link("subscription/edit/" ~ sub.id, suffix, "編集") }} {{ edit_link("subscription/end/" ~ sub.id, suffix, "終了日を設定") }}</td>
+</tr>
+{% else %}
+<tr><td colspan="10">登録はありません。</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endfor %}

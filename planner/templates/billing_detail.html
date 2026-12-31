@@ -1,0 +1,10 @@
+{% if billing_detail %}
+<h3>サブスクの内訳</h3>
+<ul>
+{% for row in billing_detail.rows %}
+<li>{{ data.subscriptions[row.subscription_id].name }} · 更新日 {{ row.renewal_on }} · {{ row.amount_yen|yen }}</li>
+{% else %}<li>対応するサブスクはありません。</li>{% endfor %}
+</ul>
+<p>内訳合計 {{ billing_detail.total|yen }} · 引落額 {{ billing_detail.adopted|yen }}
+{% if billing_detail.excess %}<strong class="notice">内訳の方が多い</strong>{% endif %}</p>
+{% endif %}

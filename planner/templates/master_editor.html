@@ -1,0 +1,82 @@
+{% from "entries.html" import edit_link %}
+{% macro range_list(rows) %}
+<ul>{% for first, last, before, after, difference in rows %}
+  <li>{{ first }}{% if last != first %}〜{{ last }}{% endif %} · {{ before }} → {{ after }}{% if difference is not none %}（差 {{ difference|yen }}）{% endif %}</li>
+{% else %}<li>変化はありません。</li>{% endfor %}</ul>
+{% endmacro %}
+<section aria-labelledby="{{ 'modal-title' if modal else 'master-title' }}">
+  <h2 id="{{ 'modal-title' if modal else 'master-title' }}" tabindex="-1">{{ "口座" if family == "account" else "項目" }}の{{ "追加" if row_id is none else "編集" }}</h2>
+  {% if master_message %}<p class="notice" role="alert">{{ master_message }}</p>{% endif %}
+  {% if review and review.blockers %}
+  <h3>保存前に解消する記録</h3>
+  <ul>{% for label, path in review.blockers %}<li>{% if path %}{{ edit_link(path, suffix, label) }}{% else %}{{ label }}{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if token %}
+  <h3>変更の確認</h3>
+  <dl>{% for label, before, after in review.fields %}
+    <dt>{{ label }}</dt>
+    <dd>{% if label == "計画対象" %}
+      {{ "—" if before is none else "含める" if before else "含めない" }} → {{ "含める" if after else "含めない" }}
+    {% elif label in ("下限", "期首金額") %}
+      {{ before|yen if before is not none else "—" }} → {{ after|yen if after is not none else "—" }}
+    {% else %}
+      {{ before if before is not none else "—" }} → {{ after if after is not none else "—" }}
+    {% endif %}</dd>
+  {% endfor %}</dl>
+  {% if review.negative_floor %}<p class="notice">下限がマイナスです。この金額を下回った日に不足として表示します。</p>{% endif %}
+  {% if review.closing is not none %}
+  <p>終了日の日末残高 {{ review.closing }}。計画対象の口座は翌日から生活資金合計の算入外になります。</p>
+  {% if review.transfer %}<p>{{ edit_link(review.transfer, suffix, "手入力の移動を開く（別の口座との振替）") }}。残額を残した場合は終了日の残高として確認できます。</p>{% endif %}
+  {% endif %}
+  {% if review.floor %}
+  <p>下限割れの日数 {{ review.floor[0] }}日 → {{ review.floor[1] }}日（増加 {{ review.floor[2] }}日、解消 {{ review.floor[3] }}日）</p>
+  {% endif %}
+  {% if review.balances %}<h3>計算残高が変わる日</h3>{{ range_list(review.balances) }}{% endif %}
+  {% if review.observations %}
+  <h3>観測との差の変化</h3>
+  <ul>{% for on, before, after in review.observations %}
+    <li>{{ on }} · {{ before|yen if before is not none else "不明" }} → {{ after|yen if after is not none else "不明" }}</li>
+  {% endfor %}</ul>
+  {% endif %}
+  {% if review.living or review.closing is not none or "計画対象" in review.fields|map(attribute=0)|list %}
+  <h3>生活資金合計が変わる日</h3>{{ range_list(review.living) }}
+  {% endif %}
+  {% endif %}
+
+  <form method="post" action="{{ action }}"{% if modal %} hx-post="{{ action }}" hx-target="#modal-content" hx-swap="innerHTML show:none settle:0ms" hx-push-url="false" data-edit{% endif %}>
+  {% if token %}
+    {% for name, value in form.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <input type="hidden" name="confirmed" value="{{ token }}">
+    <button name="step" value="save">{{ "保存" if modal else "確認して保存" }}</button>
+    <button name="step" value="back">入力に戻る</button>
+  {% else %}
+    <input type="hidden" name="snapshot" value="{{ form.get('snapshot', '') }}">
+    <input type="hidden" name="key" value="{{ form.get('key', '') }}">
+    <label>名称 <input name="name" value="{{ form.get('name', '') }}" maxlength="{{ 40 if family == 'account' else 200 }}" required></label>
+    {% if family == "account" %}
+    <label>下限（円） <input name="floor_yen" inputmode="numeric" value="{{ form.get('floor_yen', '') }}" required></label>
+    <label>開始日 <input type="date" name="active_from" value="{{ form.get('active_from', '') }}" required></label>
+    {% endif %}
+    <label>終了日（任意） <input type="date" name="active_to" value="{{ form.get('active_to', '') }}"></label>
+    {% if family == "account" %}
+    <label>計画対象 <select name="planning" aria-describedby="planning-help">
+      <option value="1"{% if form.get('planning') == '1' %} selected{% endif %}>含める</option>
+      <option value="0"{% if form.get('planning') == '0' %} selected{% endif %}>含めない</option>
+    </select></label>
+    <p id="planning-help">生活資金の合計と不足の計算に含める口座を指定します。</p>
+    <label>期首日（任意） <input type="date" name="opening_on" value="{{ form.get('opening_on', '') }}"></label>
+    <label>期首の日初残高（円） <input name="opening_yen" inputmode="numeric" value="{{ form.get('opening_yen', '') }}"></label>
+    <p>観測した日末残高を期首に使う場合は、観測日の翌日を期首日に指定します。</p>
+    {% if row_id is not none %}<p>使わなくなった口座には終了日を設定できます。</p>{% endif %}
+    {% else %}
+      <label>項目の種類 <select name="category">
+        {% for code, label in categories.items() %}
+        <option value="{{ code }}"{% if form.get('category', 'other') == code %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></label>
+    {% endif %}
+    <button name="step" value="preview">保存</button>
+  {% endif %}
+  </form>
+  {% if not modal %}<p><a href="{{ selection }}">設定へ戻る</a></p>{% endif %}
+</section>

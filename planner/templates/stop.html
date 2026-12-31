@@ -1,0 +1,3 @@
+{% if stop_token %}<form class="stop" method="post" action="/edit/stop" hx-boost="false">
+  <input type="hidden" name="token" value="{{ stop_token }}"><button type="submit">アプリを終了</button>
+</form>{% endif %}

@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.venv-cash-planner/
+
+# SQLite
+*.db
+*.sqlite
+*.sqlite3
+
+# User data
+data/
+
+# Build
+build/
+dist/
+*.spec

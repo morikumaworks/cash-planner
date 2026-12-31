@@ -1,0 +1,103 @@
+{% from "balance_cell.html" import value %}
+{% from "entries.html" import edit_link %}
+{% macro shortages(runs) %}{% for run in runs %}{{ run.name }}が<span class="amount">{{ run.first_yen|yen }}不足</span>{% if not loop.last %}、{% endif %}{% endfor %}{% endmacro %}
+{% macro daily_link(day) %}<a class="action" href="{{ daily_url(day) }}">{{ outlook.day_label(day) }}の動きを見る</a>{% endmacro %}
+{% macro run_table(rows, label) %}
+<div class="table-scroll" role="region" aria-label="{{ label }}" tabindex="0">
+<table>
+  <thead><tr><th scope="col">口座</th><th scope="col">期間</th><th scope="col">いちばん足りない額</th></tr></thead>
+  <tbody>
+  {% for run in rows %}
+    <tr><th scope="row">{{ run.name }}</th>
+      <td><a href="{{ daily_url(run.start) }}">{{ run.start }}</a>{% if run.end != run.start %} ～ <span class="amount">{{ run.end }}</span>{% endif %}</td>
+      <td class="amount below">{{ run.worst_yen|yen }}不足<small class="amount-note">{{ run.worst_on }}</small></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+<p>今日 <time>{{ today }}</time> · 計画末 <time>{{ plan_end }}</time>{% if fictional %} <strong>架空データ</strong>{% endif %}</p>
+{% if not data.accounts %}
+<section aria-labelledby="start-heading">
+<h2 id="start-heading">はじめに</h2>
+<p>最初に口座を登録してください。</p>
+<ul>
+  <li><a href="/settings">手で始める</a>（設定で口座を追加）</li>
+</ul>
+</section>
+{% else %}
+{% include "waiting.html" %}
+<section id="answer" aria-label="次の不足">
+{% if outlook.ended %}
+<p class="answer">計画末を過ぎています。次の年の分が追加されると、この先の不足を調べます。</p>
+{% else %}
+{% if outlook.short_now %}<p class="answer below">今日すでに不足：{{ shortages(outlook.short_now) }}</p>{% endif %}
+{% if outlook.short_next %}<p class="answer below">次の不足：{{ outlook.day_label(outlook.short_next[0].start) }}、{{ shortages(outlook.short_next) }}</p>
+{% elif not outlook.planned %}<p class="answer">計画対象の口座がないため、不足を調べていません。</p>
+{% elif not outlook.undecided and not outlook.short_now %}<p class="answer">{% if unset %}金額が決まっている分では、{% endif %}計画末（{{ plan_end.year }}年{{ plan_end.month }}月）まで不足はありません</p>
+{% elif not outlook.undecided %}<p>今日より後に、新しく始まる不足はありません。</p>{% endif %}
+{% if outlook.undecided %}<p{% if not outlook.short_now and not outlook.short_next %} class="answer"{% endif %}>残高が分からない日があり、不足を調べきれない口座：{{ outlook.undecided|join("、") }}</p>{% endif %}
+{% if unset %}<p>{{ unset }} <a href="/items">収入・支出で入れる</a></p>{% endif %}
+{% if outlook.runs %}<p>{{ daily_link((outlook.short_now or outlook.short_next)[0].start) }}</p>{% endif %}
+{% endif %}
+{% if outlook.uncounted %}<p>計画対象外のため、不足に数えていない口座：{{ outlook.uncounted|join("、") }}</p>{% endif %}
+</section>
+{% if outlook.runs %}
+<section aria-labelledby="runs-heading">
+<h2 id="runs-heading">不足の一覧（{{ outlook.runs|length }}件）</h2>
+<p>下限を下回る期間です。</p>
+{{ run_table(outlook.runs[:5], "不足の一覧") }}
+{% if outlook.runs|length > 5 %}<details><summary>残りの{{ outlook.runs|length - 5 }}件</summary>{{ run_table(outlook.runs[5:], "残りの不足") }}</details>{% endif %}
+</section>
+{% endif %}
+{% if not outlook.ended %}
+{% if outlook.pending_count %}
+<p><a class="action" href="/scenarios">条件を変えて試す</a></p>
+<section aria-labelledby="todo-heading">
+<h2 id="todo-heading">今日やること</h2>
+<p>確定待ち{{ outlook.pending_count }}件 {{ edit_link("bulk", suffix, "まとめて確定", "action-bulk") }}</p>
+</section>
+{% endif %}
+<section aria-labelledby="today-heading">
+<h2 id="today-heading">今日の残高</h2>
+<p class="table-unit">単位：円</p>
+<div class="table-scroll" role="region" aria-labelledby="today-heading" tabindex="0">
+<table>
+  <thead><tr><th scope="col">口座</th><th scope="col">残高</th><th scope="col">操作</th></tr></thead>
+  <tbody>
+  {% for id, name, balance, below, planning in outlook.balances %}
+    <tr><th scope="row">{{ name }}{% if not planning %}<small class="amount-note">計画対象外</small>{% endif %}</th>
+      <td class="amount{% if below %} below{% endif %}">{{ value(balance) }}{% if below %}<strong>下限割れ</strong>{% endif %}</td>
+      <td>{{ edit_link("balance:" ~ id ~ ":" ~ today, suffix, "残高合わせ") }}</td></tr>
+  {% endfor %}
+    <tr class="total-row"><th scope="row">生活資金合計</th><td class="amount">{{ value(outlook.living_today) }}</td><td></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+{% include "chart.html" %}
+{% endif %}
+<section id="lowest" aria-labelledby="lowest-heading">
+<h2 id="lowest-heading">期間の最低残高</h2>
+<form method="get" action="/#lowest" class="segments">
+  {% for key, values in selection_fields.items() %}<input type="hidden" name="{{ key }}" value="{{ values[0] }}">{% endfor %}
+  <label>開始日 <input type="date" name="from" value="{{ period[0] }}" min="{{ period_first }}" max="{{ plan_end }}" required></label>
+  <label>終了日 <input type="date" name="to" value="{{ period[1] }}" min="{{ period_first }}" max="{{ plan_end }}" required></label>
+  <button>調べる</button>
+</form>
+{% if period_error %}<p class="notice" role="alert">{{ period_error }}</p>
+{% else %}
+<p class="table-unit">{{ period[0] }} ～ {{ period[1] }}（両端を含む）、単位：円</p>
+<div class="table-scroll" role="region" aria-labelledby="lowest-heading" tabindex="0">
+<table>
+  <thead><tr><th scope="col">口座</th><th scope="col">最低残高</th><th scope="col">その日</th></tr></thead>
+  <tbody>
+  {% for name, balance, day in outlook.lowest %}
+    <tr{% if name == "生活資金合計" and loop.last %} class="total-row"{% endif %}><th scope="row">{{ name }}</th><td class="amount">{{ value(balance) }}</td><td>{{ day or "" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+</section>
+{% endif %}

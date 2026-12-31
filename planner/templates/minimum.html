@@ -1,0 +1,40 @@
+{% from "balance_cell.html" import value as balance_cell %}
+{% from "controls.html" import hidden_accounts %}
+<section id="minimum" aria-labelledby="minimum-heading">
+<h2 id="minimum-heading">月ごとの最小残高</h2>
+{% if minimum_years %}
+<p class="table-unit">単位：円</p>
+<div class="table-scroll minimums" role="region" aria-labelledby="minimum-heading" tabindex="0">
+<table>
+  <colgroup span="1"></colgroup>
+  {% for columns in minimum_years.values() %}<colgroup span="{{ columns|length }}"></colgroup>{% endfor %}
+  <thead>
+    <tr><th scope="col" class="minimum-account" rowspan="2">口座</th>
+      {% for year, columns in minimum_years.items() %}
+      <th scope="colgroup" colspan="{{ columns|length }}">{{ year }}年</th>
+      {% endfor %}
+    </tr>
+    <tr>
+      {% for columns in minimum_years.values() %}
+      {% for target in columns %}
+      {% set label = target.month ~ "月" %}
+      <th scope="col"><a class="action" href="{{ month_url(target) }}" data-month-link title="{{ target.year }}年{{ label }}">{{ label }}</a></th>
+      {% endfor %}
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for name, values in minimum_rows %}
+    <tr{% if loop.last %} class="total-row"{% endif %}><th class="minimum-account" scope="row">{{ name }}</th>
+      {% for value, below, provisional in values %}
+      <td class="amount{% if below %} below{% endif %}"><span class="minimum-value"><span class="minimum-mark"{% if below %} role="img" aria-label="下限割れ"{% else %} aria-hidden="true"{% endif %}>{{ "▼" if below else "" }}</span><span>{{ balance_cell(value) }}</span><small class="minimum-provisional"{% if not provisional %} aria-hidden="true"{% endif %}>{{ "仮" if provisional else "" }}</small></span></td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="minimum-key">▼ 下限割れ<br>仮：今日以前で未確定の予定を含む<br>当月は、今日までは実績、明日からは予測で計算した月全体の最小</p>
+{% else %}<p>表示できる月はありません。</p>{% endif %}
+{{ hidden_accounts(minimum_hidden) }}
+</section>
